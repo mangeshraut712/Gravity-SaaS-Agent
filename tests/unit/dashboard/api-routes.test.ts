@@ -404,6 +404,55 @@ describe('dashboard chat route', () => {
         return analyticsInserts;
     }
 
+    it('refuses the message when no slot can be reserved, so a deployment without the reservations table cannot spend the owner\'s budget', async () => {
+        // Before this PR's table exists on a project (supabase/schema.sql is applied by hand, see
+        // docs/DEPLOYMENT.md), PostgREST answers the slot insert with 42P01, relation does not exist.
+        // The route reserves the slot before anything else, so that answer has to stop the request
+        // here: the gateway is not called and nothing is logged as sent. Every other call on the
+        // table succeeds, so the refused insert is the only thing that can stop this request.
+        mockTables();
+        const base = admin.from.getMockImplementation()!;
+        const analyticsInserts: unknown[] = [];
+        admin.from.mockImplementation((name: string) => {
+            if (name === 'chat_rate_reservations') {
+                const query: Record<string, unknown> = {
+                    insert: () => ({
+                        select: () => ({
+                            single: async () => ({ data: null, error: { code: '42P01', message: 'relation "public.chat_rate_reservations" does not exist' } }),
+                        }),
+                    }),
+                    select: () => query,
+                    delete: () => query,
+                    eq: () => query,
+                    gte: () => query,
+                    lt: () => query,
+                    then: (resolve: (value: unknown) => void) => Promise.resolve({ count: 0, error: null }).then(resolve),
+                };
+                return query as never;
+            }
+            const other = base(name);
+            if (name === 'analytics_events') {
+                other.insert = vi.fn(async (row: unknown) => { analyticsInserts.push(row); return { error: null }; }) as never;
+            }
+            return other;
+        });
+        const fetchMock = vi.fn(async () => new Response(JSON.stringify({ data: { response: 'ok', usage: { totalTokens: 3 } } }), { status: 200 }));
+        vi.stubGlobal('fetch', fetchMock);
+
+        const response = await chat(
+            new NextRequest('http://localhost/api/chat/agent-1', { method: 'POST', body: JSON.stringify({ message: 'Hi' }) }),
+            { params: { agentId: 'agent-1' } },
+        );
+
+        expect(response.status).toBe(500);
+        expect((await response.json()).error).toBe('Unexpected error while processing message.');
+        // Stopped at the insert itself: the burst count that follows it is never reached, the
+        // gateway is not called and nothing is logged as sent.
+        expect(admin.from.mock.calls.filter(([table]) => table === 'chat_rate_reservations')).toHaveLength(1);
+        expect(fetchMock).not.toHaveBeenCalled();
+        expect(analyticsInserts).toHaveLength(0);
+    });
+
     it('reserves burst capacity before calling the gateway so concurrent requests cannot overshoot', async () => {
         const store = fakeSlotStore();
         const analyticsInserts = routeWithSlots(store);
