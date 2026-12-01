@@ -201,7 +201,7 @@ export class CircuitBreaker {
         }
     }
 
-    private failuresInWindow(now = Date.now()): number {
+    private failuresInWindow(now: number): number {
         const cutoff = now - this.config.monitoringWindow;
         return this.eventHistory.filter(
             e => e.type === 'failure' && e.timestamp.getTime() > cutoff
