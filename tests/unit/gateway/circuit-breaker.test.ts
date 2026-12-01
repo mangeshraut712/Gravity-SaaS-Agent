@@ -103,6 +103,20 @@ describe('CircuitBreaker', () => {
         expect(breaker.getState().failureCount).toBe(0);
     });
 
+    it('does not open on a failure that is only over the threshold when stale events are still counted', async () => {
+        vi.useFakeTimers();
+        const breaker = create({ failureThreshold: 2, monitoringWindow: 1000 });
+        // A failure recorded just after construction must still age out after
+        // one window, even if the next cleanup tick is almost a full window away.
+        await vi.advanceTimersByTimeAsync(100);
+        await expect(breaker.execute(() => Promise.reject(new Error('fail')))).rejects.toThrow('fail');
+        expect(breaker.getState()).toMatchObject({ status: 'closed', failureCount: 1 });
+
+        await vi.advanceTimersByTimeAsync(1800);
+        await expect(breaker.execute(() => Promise.reject(new Error('again')))).rejects.toThrow('again');
+        expect(breaker.getState()).toMatchObject({ status: 'closed', failureCount: 1 });
+    });
+
     it('keeps a recent failure when the first monitoring tick fires', async () => {
         vi.useFakeTimers();
         const breaker = create({ failureThreshold: 5, monitoringWindow: 1000 });

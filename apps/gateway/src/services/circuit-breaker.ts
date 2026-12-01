@@ -201,20 +201,29 @@ export class CircuitBreaker {
         }
     }
 
+    private failuresInWindow(now = Date.now()): number {
+        const cutoff = now - this.config.monitoringWindow;
+        return this.eventHistory.filter(
+            e => e.type === 'failure' && e.timestamp.getTime() > cutoff
+        ).length;
+    }
+
     private handleError(error: Error, duration: number): void {
         const now = new Date();
 
-        this.state.failureCount++;
         this.state.lastFailure = now;
         this.emit({ type: 'failure', timestamp: now, duration, error });
 
         if (this.state.status === 'half-open') {
             // Any failure in half-open opens the circuit again
+            this.state.failureCount = this.failuresInWindow(now.getTime());
             this.state.status = 'open';
             this.state.nextAttempt = new Date(Date.now() + this.config.timeout);
             logger.warn(`Circuit breaker ${this.config.name} opened after half-open failure`);
         } else if (this.state.status === 'closed') {
-            // Check if we've reached the failure threshold
+            // Count only failures still inside the window, not ones waiting
+            // for the next cleanup tick (which can be almost a full window away).
+            this.state.failureCount = this.failuresInWindow(now.getTime());
             if (this.state.failureCount >= this.config.failureThreshold) {
                 this.state.status = 'open';
                 this.state.nextAttempt = new Date(Date.now() + this.config.timeout);
