@@ -55,6 +55,31 @@ describe('OpenRouterProvider', () => {
         await expect(provider.getUsageStats()).resolves.toMatchObject({ totalRequests: 0 });
     });
 
+    it('sends the token limit under the OpenRouter field name max_tokens', async () => {
+        const fetchMock = vi.fn(async (..._args: unknown[]) => jsonResponse({
+            id: 'cmpl',
+            object: 'chat.completion',
+            created: 1,
+            model: 'openrouter/anthropic/claude-3.5-sonnet',
+            choices: [{ index: 0, message: { role: 'assistant', content: 'hello' }, finish_reason: 'stop' }],
+        }));
+        globalThis.fetch = fetchMock as unknown as typeof fetch;
+        const provider = new OpenRouterProvider(config);
+
+        await provider.chatCompletion({
+            messages: [{ role: 'user', content: 'hi', timestamp: new Date() }],
+            maxTokens: 50,
+        });
+        await provider.chatCompletion({
+            messages: [{ role: 'user', content: 'hi', timestamp: new Date() }],
+        });
+
+        const bodies = fetchMock.mock.calls.map((call) => JSON.parse((call[1] as RequestInit).body as string));
+        expect(bodies[0].max_tokens).toBe(50);
+        expect(bodies[1].max_tokens).toBe(4000);
+        expect(bodies[0]).not.toHaveProperty('maxTokens');
+    });
+
     it('returns the completion when the provider omits usage', async () => {
         const fetchMock = vi.fn(async () => jsonResponse({
             id: 'cmpl',
