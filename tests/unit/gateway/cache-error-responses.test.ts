@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import CacheManager from '../../../apps/gateway/src/services/cache.js';
+import CacheManager, { CacheHelpers } from '../../../apps/gateway/src/services/cache.js';
 import { mockResponse } from '../../helpers/http.js';
 
 describe('cacheMiddleware only caches successful responses', () => {
@@ -34,5 +34,22 @@ describe('cacheMiddleware only caches successful responses', () => {
         const second = mockResponse();
         await middleware(req as never, second as never, vi.fn());
         expect(second.headers['X-Cache']).toBe('HIT');
+    });
+});
+
+describe('CacheHelpers.cacheApiResponse only caches successful responses', () => {
+    it('does not replay a 404 body without a success flag', async () => {
+        const req = { method: 'GET', originalUrl: '/api-helper-404', query: {} };
+
+        const failing = mockResponse();
+        await new Promise<void>((resolve) => CacheHelpers.cacheApiResponse(req as never, failing as never, resolve));
+        failing.status(404).json({ error: 'not found' });
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        const second = mockResponse();
+        const next = vi.fn();
+        CacheHelpers.cacheApiResponse(req as never, second as never, next);
+        await vi.waitFor(() => expect(next).toHaveBeenCalledOnce());
+        expect(second.headers['X-Cache']).not.toBe('HIT');
     });
 });
