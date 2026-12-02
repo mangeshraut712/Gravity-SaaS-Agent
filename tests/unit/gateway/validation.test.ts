@@ -67,7 +67,7 @@ describe('request validation', () => {
         });
         expect(ok.next).toHaveBeenCalledOnce();
 
-        for (const query of [{ page: '0' }, { limit: '101' }, { page: 'abc' }, { page: '' }, { active: 'yes' }]) {
+        for (const query of [{ page: '0' }, { limit: '101' }, { page: 'abc' }, { page: '' }, { active: 'yes' }, { page: '0x10' }, { page: '1e1' }]) {
             const bad = runValidate(schema, { query, params: { version: '3' } });
             expect(bad.next).not.toHaveBeenCalled();
             expect(bad.res.statusCode).toBe(400);

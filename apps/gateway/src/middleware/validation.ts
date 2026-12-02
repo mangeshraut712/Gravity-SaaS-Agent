@@ -154,7 +154,8 @@ function validateValue(
 // boolean field is checked after converting a well-formed text value.
 function coerceTextValue(value: any, schema: any): any {
     if (typeof value !== 'string') return value;
-    if (schema?.type === 'number' && value.trim() !== '' && Number.isFinite(Number(value))) {
+    // Plain decimals only: Number() would also accept '0x10', '1e3' and 'Infinity'-like text
+    if (schema?.type === 'number' && /^-?\d+(\.\d+)?$/.test(value.trim())) {
         return Number(value);
     }
     if (schema?.type === 'boolean' && (value === 'true' || value === 'false')) {
