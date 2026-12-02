@@ -155,7 +155,7 @@ function validateValue(
 function coerceTextValue(value: any, schema: any): any {
     if (typeof value !== 'string') return value;
     // Plain decimals only: Number() would also accept '0x10', '1e3' and 'Infinity'-like text
-    if (schema?.type === 'number' && /^-?\d+(\.\d+)?$/.test(value.trim())) {
+    if (schema?.type === 'number' && /^-?\d+(\.\d+)?$/.test(value.trim()) && Number.isFinite(Number(value))) {
         return Number(value);
     }
     if (schema?.type === 'boolean' && (value === 'true' || value === 'false')) {
