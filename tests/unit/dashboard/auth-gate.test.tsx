@@ -49,6 +49,7 @@ vi.mock('next/headers', () => ({
 }));
 
 vi.mock('@supabase/ssr', () => ({
+    createBrowserClient: () => ({ auth: {} }),
     createServerClient: () => ({
         auth: { getUser: serverGetUser },
     }),

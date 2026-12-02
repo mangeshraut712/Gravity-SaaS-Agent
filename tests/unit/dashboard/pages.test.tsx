@@ -108,6 +108,7 @@ vi.mock('next/headers', () => ({
 }));
 
 vi.mock('@supabase/ssr', () => ({
+    createBrowserClient: () => ({ auth: {} }),
     createServerClient: () => {
         if (sessionAuth.mode === 'throw') {
             throw new Error('request client offline');
