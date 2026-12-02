@@ -93,4 +93,30 @@ describe('WebSocketManager per-user queues', () => {
         });
         expect(internals.messageQueue.has('user-victim')).toBe(false);
     });
+
+    it('queues a message for a user whose only socket is closing and delivers it on subscribe', async () => {
+        const { manager, open } = await connect();
+        const owner = await open();
+        manager.authenticateClient(owner.clientId, 'victim', 'PRO');
+        const internals = manager as unknown as {
+            clients: Map<string, { ws: { readyState: number } }>;
+            messageQueue: Map<string, unknown[]>;
+        };
+        const socket = internals.clients.get(owner.clientId)!.ws;
+        Object.defineProperty(socket, 'readyState', { value: WebSocket.CLOSING, configurable: true });
+
+        manager.sendToUser('victim', { secret: 'otp-123' });
+        const queued = internals.messageQueue.get('user-victim');
+        // Restore the real state first so a failed assertion cannot hang the shutdown
+        delete (socket as { readyState?: number }).readyState;
+        expect(queued).toEqual([{ secret: 'otp-123' }]);
+
+        owner.ws.send(JSON.stringify({ type: 'subscribe', channel: 'user-victim', timestamp: new Date() }));
+        await vi.waitFor(() => {
+            if (!owner.messages.some((m) => (m.data as { secret?: string })?.secret === 'otp-123')) {
+                throw new Error('waiting for queued message');
+            }
+        });
+        expect(internals.messageQueue.has('user-victim')).toBe(false);
+    });
 });

@@ -184,18 +184,7 @@ export class WebSocketManager extends EventEmitter {
         this.channels.get(channel)!.add(clientId);
 
         // Send queued messages for this channel
-        const queuedMessages = this.messageQueue.get(channel) || [];
-        if (queuedMessages.length > 0) {
-            queuedMessages.forEach(message => {
-                this.sendToClient(clientId, {
-                    type: 'data',
-                    channel,
-                    data: message,
-                    timestamp: new Date()
-                });
-            });
-            this.messageQueue.set(channel, []);
-        }
+        this.flushQueue(clientId, channel, channel);
 
         this.sendToClient(clientId, {
             type: 'data',
@@ -345,12 +334,13 @@ export class WebSocketManager extends EventEmitter {
         let sent = false;
         this.clients.forEach((client, clientId) => {
             if (client.userId === userId) {
-                this.sendToClient(clientId, {
+                // A socket that is closing does not count as delivered
+                const delivered = this.sendToClient(clientId, {
                     type: 'data',
                     data,
                     timestamp: new Date()
                 });
-                sent = true;
+                sent = sent || delivered;
             }
         });
 
@@ -399,18 +389,27 @@ export class WebSocketManager extends EventEmitter {
             console.log(`[WebSocket] Client ${clientId} authenticated as ${userId} (${userTier})`);
 
             // Deliver what was queued while this user was offline
-            const queueKey = `user-${userId}`;
-            const pending = [...(this.messageQueue.get(queueKey) || [])];
-            while (pending.length > 0) {
-                // Stop at the first message that cannot be delivered and keep it queued
-                if (!this.sendToClient(clientId, { type: 'data', data: pending[0], timestamp: new Date() })) break;
-                pending.shift();
-            }
-            if (pending.length > 0) {
-                this.messageQueue.set(queueKey, pending);
-            } else {
-                this.messageQueue.delete(queueKey);
-            }
+            this.flushQueue(clientId, `user-${userId}`);
+        }
+    }
+
+    // Deliver queued messages in order; stop at the first one the socket cannot take and keep it queued
+    private flushQueue(clientId: string, queueKey: string, channel?: string) {
+        const pending = [...(this.messageQueue.get(queueKey) || [])];
+        while (pending.length > 0) {
+            const delivered = this.sendToClient(clientId, {
+                type: 'data',
+                ...(channel ? { channel } : {}),
+                data: pending[0],
+                timestamp: new Date()
+            });
+            if (!delivered) break;
+            pending.shift();
+        }
+        if (pending.length > 0) {
+            this.messageQueue.set(queueKey, pending);
+        } else {
+            this.messageQueue.delete(queueKey);
         }
     }
 
