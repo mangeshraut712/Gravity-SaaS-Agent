@@ -303,17 +303,19 @@ export class WebSocketManager extends EventEmitter {
         }, 30000); // Check every 30 seconds
     }
 
-    private sendToClient(clientId: string, message: WebSocketMessage) {
+    private sendToClient(clientId: string, message: WebSocketMessage): boolean {
         const client = this.clients.get(clientId);
         if (!client || client.ws.readyState !== WebSocket.OPEN) {
-            return;
+            return false;
         }
 
         try {
             client.ws.send(JSON.stringify(message));
+            return true;
         } catch (error) {
             console.error(`[WebSocket] Failed to send to ${clientId}:`, error);
             this.handleDisconnection(clientId, 1006, 'Send error');
+            return false;
         }
     }
 
@@ -398,12 +400,16 @@ export class WebSocketManager extends EventEmitter {
 
             // Deliver what was queued while this user was offline
             const queueKey = `user-${userId}`;
-            const queued = this.messageQueue.get(queueKey) || [];
-            if (queued.length > 0) {
+            const pending = [...(this.messageQueue.get(queueKey) || [])];
+            while (pending.length > 0) {
+                // Stop at the first message that cannot be delivered and keep it queued
+                if (!this.sendToClient(clientId, { type: 'data', data: pending[0], timestamp: new Date() })) break;
+                pending.shift();
+            }
+            if (pending.length > 0) {
+                this.messageQueue.set(queueKey, pending);
+            } else {
                 this.messageQueue.delete(queueKey);
-                queued.forEach(data => {
-                    this.sendToClient(clientId, { type: 'data', data, timestamp: new Date() });
-                });
             }
         }
     }

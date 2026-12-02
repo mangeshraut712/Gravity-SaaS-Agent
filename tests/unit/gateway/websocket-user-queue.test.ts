@@ -68,4 +68,29 @@ describe('WebSocketManager per-user queues', () => {
             }
         });
     });
+
+    it('keeps queued messages when the socket cannot take them yet', async () => {
+        const { manager, open } = await connect();
+        manager.sendToUser('victim', { secret: 'otp-123' });
+
+        const owner = await open();
+        const internals = manager as unknown as {
+            clients: Map<string, { ws: { readyState: number } }>;
+            messageQueue: Map<string, unknown[]>;
+        };
+        const socket = internals.clients.get(owner.clientId)!.ws;
+        Object.defineProperty(socket, 'readyState', { value: WebSocket.CLOSING, configurable: true });
+
+        manager.authenticateClient(owner.clientId, 'victim', 'PRO');
+        expect(internals.messageQueue.get('user-victim')).toEqual([{ secret: 'otp-123' }]);
+
+        delete (socket as { readyState?: number }).readyState;
+        manager.authenticateClient(owner.clientId, 'victim', 'PRO');
+        await vi.waitFor(() => {
+            if (!owner.messages.some((m) => (m.data as { secret?: string })?.secret === 'otp-123')) {
+                throw new Error('waiting for queued message');
+            }
+        });
+        expect(internals.messageQueue.has('user-victim')).toBe(false);
+    });
 });
