@@ -17,7 +17,7 @@ const auth = vi.hoisted(() => ({
     signOut: vi.fn(),
 }));
 
-const adminAuth = vi.hoisted(() => ({
+const sessionAuth = vi.hoisted(() => ({
     mode: 'ok' as 'ok' | 'empty' | 'throw',
 }));
 
@@ -100,17 +100,25 @@ vi.mock('../../../apps/dashboard/src/lib/supabaseClient.js', () => ({
     },
 }));
 
-vi.mock('../../../apps/dashboard/src/lib/supabaseAdmin.js', () => ({
-    getSupabaseAdminClient: () => {
-        if (adminAuth.mode === 'throw') {
-            throw new Error('admin offline');
+vi.mock('next/headers', () => ({
+    cookies: async () => ({
+        getAll: () => [],
+        set: () => undefined,
+    }),
+}));
+
+vi.mock('@supabase/ssr', () => ({
+    createServerClient: () => {
+        if (sessionAuth.mode === 'throw') {
+            throw new Error('request client offline');
         }
         return {
             auth: {
                 getUser: async () => ({
                     data: {
-                        user: adminAuth.mode === 'empty' ? null : { email: 'dev@gravity.ai' },
+                        user: sessionAuth.mode === 'empty' ? null : { email: 'dev@gravity.ai' },
                     },
+                    error: null,
                 }),
             },
         };
@@ -264,7 +272,7 @@ function renderSignedIn(node: React.ReactElement) {
 describe('dashboard pages and ui', () => {
     beforeEach(() => {
         signedIn();
-        adminAuth.mode = 'ok';
+        sessionAuth.mode = 'ok';
         router.push.mockReset();
         router.back.mockReset();
         Object.defineProperty(window, 'matchMedia', {
@@ -335,13 +343,11 @@ describe('dashboard pages and ui', () => {
         expect(screen.getByText('dev@gravity.ai')).toBeTruthy();
         cleanup();
 
-        adminAuth.mode = 'empty';
+        sessionAuth.mode = 'empty';
         await expect(DashboardLayout({ children: null })).rejects.toThrow('REDIRECT:/login');
-        adminAuth.mode = 'throw';
-        const fallback = await DashboardLayout({ children: React.createElement('p', null, 'offline') });
-        render(fallback);
-        expect(screen.getByText('mangesh@gravity.ai')).toBeTruthy();
-        cleanup();
+        sessionAuth.mode = 'throw';
+        await expect(DashboardLayout({ children: null })).rejects.toThrow('REDIRECT:/login');
+        sessionAuth.mode = 'ok';
 
         render(React.createElement(RootLayout, null, React.createElement('p', null, 'root-child')));
         expect(screen.getByText('root-child')).toBeTruthy();
