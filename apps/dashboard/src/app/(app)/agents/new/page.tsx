@@ -6,7 +6,7 @@
 
 
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
@@ -67,16 +67,43 @@ function isPersonality(value: string): value is PersonalityType {
   return personalities.some((personality) => personality.id === value);
 }
 
-function readKnowledgeText(value: unknown): string {
+function knowledgeTextFromBase(value: unknown): string {
+  if (typeof value === "string") return value;
   if (!Array.isArray(value)) return "";
-  for (const entry of value) {
-    if (!entry || typeof entry !== "object") continue;
-    const record = entry as { type?: unknown; content?: unknown };
-    if (record.type === "text" && typeof record.content === "string") {
-      return record.content;
+  return value
+    .map((entry) => {
+      if (!entry || typeof entry !== "object") return "";
+      const content = (entry as { content?: unknown }).content;
+      return typeof content === "string" ? content : "";
+    })
+    .filter((part) => part.length > 0)
+    .join("\n\n");
+}
+
+function knowledgeBaseAfterEdit(original: unknown, loadedText: string, nextText: string): unknown | undefined {
+  if (nextText === loadedText) return undefined;
+  if (typeof original === "string") return nextText;
+  if (Array.isArray(original)) {
+    const next: unknown[] = [];
+    let inserted = false;
+    for (const entry of original) {
+      const content = entry && typeof entry === "object" ? (entry as { content?: unknown }).content : undefined;
+      if (typeof content === "string") {
+        if (!inserted && nextText) {
+          next.push({ type: "text", content: nextText });
+          inserted = true;
+        }
+        continue;
+      }
+      next.push(entry);
     }
+    if (!inserted && nextText) next.push({ type: "text", content: nextText });
+    return next;
   }
-  return "";
+  if (original == null) {
+    return nextText ? [{ type: "text", content: nextText }] : [];
+  }
+  return undefined;
 }
 
 function readChannels(value: unknown): AgentChannels {
@@ -99,6 +126,8 @@ function NewAgentForm() {
   const [loading, setLoading] = useState(false);
   const [hydrated, setHydrated] = useState(!editingId);
   const [missingAgent, setMissingAgent] = useState(false);
+  const [loadedKnowledgeText, setLoadedKnowledgeText] = useState("");
+  const originalKnowledge = useRef<unknown>(undefined);
   const [error, setError] = useState<string | null>(null);
 
   // Form state
@@ -146,6 +175,9 @@ function NewAgentForm() {
       const personality = typeof data.personality === "string" && isPersonality(data.personality)
         ? data.personality
         : "friendly";
+      const knowledgeText = knowledgeTextFromBase(data.knowledge_base);
+      originalKnowledge.current = data.knowledge_base;
+      setLoadedKnowledgeText(knowledgeText);
 
       setFormData((prev) => ({
         ...prev,
@@ -153,7 +185,7 @@ function NewAgentForm() {
         template_type: typeof data.template_type === "string" ? data.template_type : prev.template_type,
         personality,
         custom_instructions: typeof data.custom_instructions === "string" ? data.custom_instructions : "",
-        knowledge_text: readKnowledgeText(data.knowledge_base),
+        knowledge_text: knowledgeText,
         channels: readChannels(data.channels),
       }));
       setHydrated(true);
@@ -170,14 +202,31 @@ function NewAgentForm() {
     setLoading(true);
     setError(null);
 
-    const record = {
+    const record: {
+      name: string;
+      template_type: string;
+      personality: PersonalityType;
+      custom_instructions: string;
+      channels: AgentChannels;
+      knowledge_base?: unknown;
+    } = {
       name: formData.name,
       template_type: formData.template_type,
       personality: formData.personality,
       custom_instructions: formData.custom_instructions,
-      knowledge_base: formData.knowledge_text ? [{ type: "text", content: formData.knowledge_text }] : [],
       channels: formData.channels,
     };
+
+    if (editingId) {
+      const nextKnowledge = knowledgeBaseAfterEdit(
+        originalKnowledge.current,
+        loadedKnowledgeText,
+        formData.knowledge_text,
+      );
+      if (nextKnowledge !== undefined) record.knowledge_base = nextKnowledge;
+    } else {
+      record.knowledge_base = formData.knowledge_text ? [{ type: "text", content: formData.knowledge_text }] : [];
+    }
 
     try {
       if (editingId) {
