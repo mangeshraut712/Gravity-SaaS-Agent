@@ -87,7 +87,15 @@ export class SecurityService {
             }
         }
         
-        return whitelist.some(allowed => command.startsWith(allowed));
+        // Command chaining / substitution would run something other than the allowed command
+        if (/[;&|`\n\r]|\$\(/.test(command)) {
+            return false;
+        }
+
+        // Match whole words: 'ls' allows 'ls -la' but not 'lsblk'
+        return whitelist.some(
+            allowed => command === allowed || command.startsWith(`${allowed} `) || command.startsWith(`${allowed}\t`)
+        );
     }
 
     sanitizeInput(input: string): string {
