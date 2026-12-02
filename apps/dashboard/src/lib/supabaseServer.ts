@@ -22,8 +22,8 @@ export async function createSupabaseServerClient() {
               cookieStore.set(name, value, options);
             }
           } catch {
-            // Server Components cannot always write cookies. Reading the user
-            // does not depend on that write.
+            // Server Components cannot write cookies. src/proxy.ts persists a
+            // rotated refresh token on the response before this layout runs.
           }
         },
       },
