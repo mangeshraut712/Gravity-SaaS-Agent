@@ -87,8 +87,9 @@ export class SecurityService {
             }
         }
         
-        // Command chaining / substitution would run something other than the allowed command
-        if (/[;&|`\n\r]|\$\(/.test(command)) {
+        // Chaining, substitution, process substitution and redirection would run or write something
+        // other than the allowed command
+        if (/[;&|`<>\n\r]|\$\(/.test(command)) {
             return false;
         }
 

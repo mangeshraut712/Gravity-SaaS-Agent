@@ -19,5 +19,8 @@ describe('SecurityService.validateCommand whitelist matching', () => {
         expect(security.validateCommand('ls $(id)', ['ls'])).toBe(false);
         expect(security.validateCommand('ls `id`', ['ls'])).toBe(false);
         expect(security.validateCommand('ls\nid', ['ls'])).toBe(false);
+        expect(security.validateCommand('ls <(id)', ['ls'])).toBe(false);
+        expect(security.validateCommand('ls >(sh)', ['ls'])).toBe(false);
+        expect(security.validateCommand('ls > /tmp/out', ['ls'])).toBe(false);
     });
 });
