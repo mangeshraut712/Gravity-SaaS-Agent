@@ -6,7 +6,7 @@
 
 
 
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
@@ -57,13 +57,48 @@ const personalities = [
 
 type PersonalityType = "friendly" | "professional" | "technical" | "fun";
 
+type AgentChannels = {
+  web: boolean;
+  whatsapp: boolean;
+  api: boolean;
+};
+
+function isPersonality(value: string): value is PersonalityType {
+  return personalities.some((personality) => personality.id === value);
+}
+
+function readKnowledgeText(value: unknown): string {
+  if (!Array.isArray(value)) return "";
+  for (const entry of value) {
+    if (!entry || typeof entry !== "object") continue;
+    const record = entry as { type?: unknown; content?: unknown };
+    if (record.type === "text" && typeof record.content === "string") {
+      return record.content;
+    }
+  }
+  return "";
+}
+
+function readChannels(value: unknown): AgentChannels {
+  const record = value && typeof value === "object" ? (value as Record<string, unknown>) : {};
+  return {
+    web: record.web !== false,
+    whatsapp: record.whatsapp === true,
+    api: record.api === true,
+  };
+}
+
 function NewAgentForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user } = useAuth();
+  const editingId = searchParams.get("id");
+  const userId = user?.id;
 
   const [currentStep, setCurrentStep] = useState(1);
   const [loading, setLoading] = useState(false);
+  const [hydrated, setHydrated] = useState(!editingId);
+  const [missingAgent, setMissingAgent] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // Form state
@@ -87,24 +122,79 @@ function NewAgentForm() {
     setFormData((prev) => ({ ...prev, ...updates }));
   };
 
+  useEffect(() => {
+    if (!editingId || !userId) return;
+    const agentId = editingId;
+    const ownerId = userId;
+    let active = true;
+
+    async function loadAgent() {
+      const { data, error: loadError } = await supabaseClient
+        .from("agents")
+        .select("*")
+        .eq("id", agentId)
+        .eq("user_id", ownerId)
+        .maybeSingle();
+
+      if (!active) return;
+      if (loadError || !data) {
+        setMissingAgent(true);
+        setHydrated(true);
+        return;
+      }
+
+      const personality = typeof data.personality === "string" && isPersonality(data.personality)
+        ? data.personality
+        : "friendly";
+
+      setFormData((prev) => ({
+        ...prev,
+        name: typeof data.name === "string" ? data.name : prev.name,
+        template_type: typeof data.template_type === "string" ? data.template_type : prev.template_type,
+        personality,
+        custom_instructions: typeof data.custom_instructions === "string" ? data.custom_instructions : "",
+        knowledge_text: readKnowledgeText(data.knowledge_base),
+        channels: readChannels(data.channels),
+      }));
+      setHydrated(true);
+    }
+
+    void loadAgent();
+    return () => {
+      active = false;
+    };
+  }, [editingId, userId]);
+
   const handleDeploy = async () => {
-    if (!user) return;
+    if (!user || !userId) return;
     setLoading(true);
     setError(null);
 
-    try {
-      const { error } = await supabaseClient.from("agents").insert({
-        user_id: user.id,
-        name: formData.name,
-        template_type: formData.template_type,
-        personality: formData.personality,
-        custom_instructions: formData.custom_instructions,
-        knowledge_base: formData.knowledge_text ? [{ type: "text", content: formData.knowledge_text }] : [],
-        channels: formData.channels,
-        status: "active",
-      });
+    const record = {
+      name: formData.name,
+      template_type: formData.template_type,
+      personality: formData.personality,
+      custom_instructions: formData.custom_instructions,
+      knowledge_base: formData.knowledge_text ? [{ type: "text", content: formData.knowledge_text }] : [],
+      channels: formData.channels,
+    };
 
-      if (error) throw error;
+    try {
+      if (editingId) {
+        const { error: updateError } = await supabaseClient
+          .from("agents")
+          .update(record)
+          .eq("id", editingId)
+          .eq("user_id", userId);
+        if (updateError) throw updateError;
+      } else {
+        const { error: insertError } = await supabaseClient.from("agents").insert({
+          user_id: userId,
+          ...record,
+          status: "active",
+        });
+        if (insertError) throw insertError;
+      }
 
       router.push("/agents");
     } catch (err: any) {
@@ -113,6 +203,24 @@ function NewAgentForm() {
       setLoading(false);
     }
   };
+
+  if (!hydrated) {
+    return (
+      <div className="flex h-screen items-center justify-center">
+        <div className="h-10 w-10 animate-spin rounded-full border-4 border-violet-500 border-t-transparent" />
+      </div>
+    );
+  }
+
+  if (missingAgent) {
+    return (
+      <div className="p-10 text-center space-y-4">
+        <h1 className="text-2xl font-bold text-black">Agent not found</h1>
+        <p className="text-black/60">This agent doesn&apos;t exist or you don&apos;t have access.</p>
+        <Button variant="outline" onClick={() => router.push("/agents")}>Back to Agents</Button>
+      </div>
+    );
+  }
 
   return (
     <div className="p-6 lg:p-10 max-w-4xl mx-auto space-y-8 animate-slide-up bg-white min-h-screen">
@@ -123,8 +231,8 @@ function NewAgentForm() {
           Back
         </Button>
         <div>
-          <h1 className="text-3xl font-bold text-black tracking-tight">Create New Agent</h1>
-          <p className="text-black/60 mt-1">Deploy an expert agent in minutes.</p>
+          <h1 className="text-3xl font-bold text-black tracking-tight">{editingId ? "Edit Agent" : "Create New Agent"}</h1>
+          <p className="text-black/60 mt-1">{editingId ? "Update this agent. Saving keeps the same record." : "Deploy an expert agent in minutes."}</p>
         </div>
       </div>
 
