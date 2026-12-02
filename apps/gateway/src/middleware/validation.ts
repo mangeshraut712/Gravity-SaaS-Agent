@@ -150,6 +150,19 @@ function validateValue(
     return null;
 }
 
+// Query strings and path params always arrive as strings, so a number or
+// boolean field is checked after converting a well-formed text value.
+function coerceTextValue(value: any, schema: any): any {
+    if (typeof value !== 'string') return value;
+    if (schema?.type === 'number' && value.trim() !== '' && Number.isFinite(Number(value))) {
+        return Number(value);
+    }
+    if (schema?.type === 'boolean' && (value === 'true' || value === 'false')) {
+        return value === 'true';
+    }
+    return value;
+}
+
 export function validate(schema: ValidationSchema) {
     return (req: Request, res: Response, next: NextFunction) => {
         const errors: ValidationError[] = [];
@@ -166,7 +179,7 @@ export function validate(schema: ValidationSchema) {
         // Validate query
         if (schema.query) {
             for (const [key, fieldSchema] of Object.entries(schema.query)) {
-                const error = validateValue(req.query[key], fieldSchema, key);
+                const error = validateValue(coerceTextValue(req.query[key], fieldSchema), fieldSchema, key);
                 if (error) errors.push(error);
             }
         }
@@ -174,7 +187,7 @@ export function validate(schema: ValidationSchema) {
         // Validate params
         if (schema.params) {
             for (const [key, fieldSchema] of Object.entries(schema.params)) {
-                const error = validateValue(req.params[key], fieldSchema, key);
+                const error = validateValue(coerceTextValue(req.params[key], fieldSchema), fieldSchema, key);
                 if (error) errors.push(error);
             }
         }
