@@ -262,6 +262,12 @@ export class WebSocketManager extends EventEmitter {
             return false;
         }
 
+        // `user-<id>` channels hold messages queued for one user (see sendToUser), so only
+        // that authenticated user may subscribe to them
+        if (channel.startsWith('user-') && (!client.userId || channel !== `user-${client.userId}`)) {
+            return false;
+        }
+
         // Free tier has limited channel access
         if (client.userTier === 'FREE' && client.subscriptions.size >= 3) {
             return false;
@@ -389,6 +395,16 @@ export class WebSocketManager extends EventEmitter {
             client.userId = userId;
             client.userTier = userTier;
             console.log(`[WebSocket] Client ${clientId} authenticated as ${userId} (${userTier})`);
+
+            // Deliver what was queued while this user was offline
+            const queueKey = `user-${userId}`;
+            const queued = this.messageQueue.get(queueKey) || [];
+            if (queued.length > 0) {
+                this.messageQueue.delete(queueKey);
+                queued.forEach(data => {
+                    this.sendToClient(clientId, { type: 'data', data, timestamp: new Date() });
+                });
+            }
         }
     }
 
