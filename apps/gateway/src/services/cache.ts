@@ -25,7 +25,10 @@ function rememberJsonResponse(
 ): void {
     const originalJson = res.json.bind(res);
     res.json = function (data: any) {
-        if (data && data.success !== false) {
+        // Only successful responses are cacheable: an error body without a `success`
+        // flag would otherwise be replayed from cache as a 200 for the whole TTL
+        const ok = res.statusCode >= 200 && res.statusCode < 300;
+        if (ok && data && data.success !== false) {
             cacheManager.set(cacheKey, data, options).catch((error: any) => {
                 console.error(failureLabel, error);
             });
