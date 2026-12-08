@@ -191,6 +191,11 @@ export function createGatewayApp(deps: GatewayDependencies = {}): GatewayRuntime
 
     apiRouter.post('/chat', asyncHandler(async (req: Request, res: Response) => {
         const { message, userId = 'demo-user', conversationId, model, temperature, maxTokens, systemPrompt } = req.body;
+
+        // Nothing is stored or sent upstream for a request without a usable message
+        if (typeof message !== 'string' || !message.trim()) {
+            return res.status(400).json({ success: false, error: 'message must be a non-empty string' });
+        }
         // The agent's configured instructions; sent with each completion, never stored in history.
         const instructions = typeof systemPrompt === 'string' && systemPrompt.trim() ? systemPrompt.slice(0, 8000) : undefined;
 
