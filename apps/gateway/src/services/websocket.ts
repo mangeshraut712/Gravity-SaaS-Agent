@@ -184,18 +184,7 @@ export class WebSocketManager extends EventEmitter {
         this.channels.get(channel)!.add(clientId);
 
         // Send queued messages for this channel
-        const queuedMessages = this.messageQueue.get(channel) || [];
-        if (queuedMessages.length > 0) {
-            queuedMessages.forEach(message => {
-                this.sendToClient(clientId, {
-                    type: 'data',
-                    channel,
-                    data: message,
-                    timestamp: new Date()
-                });
-            });
-            this.messageQueue.set(channel, []);
-        }
+        this.flushQueue(clientId, channel, channel);
 
         this.sendToClient(clientId, {
             type: 'data',
@@ -262,6 +251,12 @@ export class WebSocketManager extends EventEmitter {
             return false;
         }
 
+        // `user-<id>` channels hold messages queued for one user (see sendToUser), so only
+        // that authenticated user may subscribe to them
+        if (channel.startsWith('user-') && (!client.userId || channel !== `user-${client.userId}`)) {
+            return false;
+        }
+
         // Free tier has limited channel access
         if (client.userTier === 'FREE' && client.subscriptions.size >= 3) {
             return false;
@@ -297,17 +292,19 @@ export class WebSocketManager extends EventEmitter {
         }, 30000); // Check every 30 seconds
     }
 
-    private sendToClient(clientId: string, message: WebSocketMessage) {
+    private sendToClient(clientId: string, message: WebSocketMessage): boolean {
         const client = this.clients.get(clientId);
         if (!client || client.ws.readyState !== WebSocket.OPEN) {
-            return;
+            return false;
         }
 
         try {
             client.ws.send(JSON.stringify(message));
+            return true;
         } catch (error) {
             console.error(`[WebSocket] Failed to send to ${clientId}:`, error);
             this.handleDisconnection(clientId, 1006, 'Send error');
+            return false;
         }
     }
 
@@ -337,12 +334,13 @@ export class WebSocketManager extends EventEmitter {
         let sent = false;
         this.clients.forEach((client, clientId) => {
             if (client.userId === userId) {
-                this.sendToClient(clientId, {
+                // A socket that is closing does not count as delivered
+                const delivered = this.sendToClient(clientId, {
                     type: 'data',
                     data,
                     timestamp: new Date()
                 });
-                sent = true;
+                sent = sent || delivered;
             }
         });
 
@@ -389,6 +387,29 @@ export class WebSocketManager extends EventEmitter {
             client.userId = userId;
             client.userTier = userTier;
             console.log(`[WebSocket] Client ${clientId} authenticated as ${userId} (${userTier})`);
+
+            // Deliver what was queued while this user was offline
+            this.flushQueue(clientId, `user-${userId}`);
+        }
+    }
+
+    // Deliver queued messages in order; stop at the first one the socket cannot take and keep it queued
+    private flushQueue(clientId: string, queueKey: string, channel?: string) {
+        const pending = [...(this.messageQueue.get(queueKey) || [])];
+        while (pending.length > 0) {
+            const delivered = this.sendToClient(clientId, {
+                type: 'data',
+                ...(channel ? { channel } : {}),
+                data: pending[0],
+                timestamp: new Date()
+            });
+            if (!delivered) break;
+            pending.shift();
+        }
+        if (pending.length > 0) {
+            this.messageQueue.set(queueKey, pending);
+        } else {
+            this.messageQueue.delete(queueKey);
         }
     }
 
