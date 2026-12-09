@@ -148,4 +148,23 @@ describe('CircuitBreakerManager', () => {
         expect(manager.remove('billing')).toBe(false);
         breaker.destroy();
     });
+
+    it('destroys breakers that are removed or replaced so their intervals stop', () => {
+        vi.useFakeTimers();
+        try {
+            const manager = new CircuitBreakerManager();
+            const config = { failureThreshold: 1, successThreshold: 1, timeout: 1000, monitoringWindow: 1000 };
+            const first = manager.create('a', config);
+            const firstSpy = vi.spyOn(first, 'destroy');
+            const second = manager.create('a', config);
+            expect(firstSpy).toHaveBeenCalledTimes(1);
+
+            const secondSpy = vi.spyOn(second, 'destroy');
+            manager.remove('a');
+            expect(secondSpy).toHaveBeenCalledTimes(1);
+            expect(vi.getTimerCount()).toBe(0);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
 });
