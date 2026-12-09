@@ -128,14 +128,15 @@ export function createGatewayApp(deps: GatewayDependencies = {}): GatewayRuntime
     }));
 
     app.get('/stats', asyncHandler(async (req: Request, res: Response) => {
-        const cacheKey = 'system:stats';
+        // The payload carries this user's tier and usage, so the cache is per user.
+        const userId = (req.query.userId as string) || 'demo-user';
+        const cacheKey = `system:stats:${userId}`;
 
         const cached = await cacheManager.get<SystemStats>(cacheKey);
         if (cached) {
             return res.json({ success: true, data: cached, cached: true });
         }
 
-        const userId = (req.query.userId as string) || 'demo-user';
         const user = await db.getUser(userId);
         const tools = await mcp.getTools();
         const memUsage = process.memoryUsage();
