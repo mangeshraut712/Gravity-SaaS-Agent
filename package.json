@@ -75,10 +75,10 @@
     "rollup": "4.59.0",
     "picomatch@2": "2.3.2",
     "picomatch@4": "4.0.4",
-    "minimatch": "11.0.4"
+    "minimatch": "^11.0.7"
   },
   "engines": {
-    "node": ">=18.0.0",
+    "node": ">=20.0.0",
     "npm": ">=9.0.0"
   },
   "keywords": [
