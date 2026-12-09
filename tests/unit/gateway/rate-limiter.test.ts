@@ -126,4 +126,10 @@ describe('TieredRateLimiter', () => {
         expect(getUserIdFromRequest({ headers: { authorization: 'Bearer token-1' } })).toBe('token-1');
         expect(getUserIdFromRequest({ headers: {} })).toBeUndefined();
     });
+
+    it('falls back to FREE for unknown tiers and normalizes case', () => {
+        expect(getUserTierFromRequest({ user: { tier: 'platinum' } })).toBe('FREE');
+        expect(getUserTierFromRequest({ user: { tier: 'toString' } })).toBe('FREE');
+        expect(getUserTierFromRequest({ user: { tier: 'pro' } })).toBe('PRO');
+    });
 });
