@@ -5,6 +5,7 @@ export class HeartbeatService {
     constructor(private intervalMs: number = 60000) { } // Default 1 minute for demo
 
     start() {
+        this.stop();
         console.log(`[Heartbeat] Service started. Beating every ${this.intervalMs}ms.`);
         this.interval = setInterval(async () => {
             await this.pulse();
