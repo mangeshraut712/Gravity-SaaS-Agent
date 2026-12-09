@@ -312,6 +312,7 @@ export class CircuitBreakerManager {
     private breakers: Map<string, CircuitBreaker> = new Map();
 
     create(name: string, config: Omit<CircuitBreakerConfig, 'name'>): CircuitBreaker {
+        this.breakers.get(name)?.destroy();
         const breaker = new CircuitBreaker({ ...config, name });
         this.breakers.set(name, breaker);
         logger.info(`Circuit breaker created: ${name}`);
@@ -326,6 +327,7 @@ export class CircuitBreakerManager {
         const breaker = this.breakers.get(name);
         if (breaker) {
             breaker.reset();
+            breaker.destroy();
             return this.breakers.delete(name);
         }
         return false;
