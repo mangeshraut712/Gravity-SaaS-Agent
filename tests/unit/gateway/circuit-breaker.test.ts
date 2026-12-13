@@ -168,3 +168,21 @@ describe('CircuitBreakerManager', () => {
         }
     });
 });
+
+it('keeps the deadline of a pending call when replacing its breaker', async () => {
+    vi.useFakeTimers();
+    const manager = new CircuitBreakerManager();
+    try {
+        const original = manager.create('pending', config);
+        const call = original.execute(() => new Promise<never>(() => {}));
+        const result = vi.fn();
+        void call.catch(result);
+        const replacement = manager.create('pending', config);
+        await vi.advanceTimersByTimeAsync(config.timeout);
+        expect(result).toHaveBeenCalledWith(expect.objectContaining({ message: expect.stringMatching(/timeout/i) }));
+        expect(replacement.getState().failureCount).toBe(0);
+    } finally {
+        manager.remove('pending');
+        vi.useRealTimers();
+    }
+});
