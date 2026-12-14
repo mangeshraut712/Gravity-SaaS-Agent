@@ -122,4 +122,37 @@ describe('HealthCheckService', () => {
         const thrown = await HealthCheckService.createOpenRouterCheck('https://models.test').check();
         expect(thrown.message).toBe('network');
     });
+
+    it('releases completed and failed check deadlines while preserving real timeouts', async () => {
+        vi.useFakeTimers();
+        try {
+            const service = create();
+            const baselineTimers = vi.getTimerCount();
+            service.register({
+                name: 'fast',
+                check: async () => ({ status: 'pass', responseTime: 0, lastChecked: '' }),
+            });
+            await service.getHealthStatus();
+            expect(vi.getTimerCount()).toBe(baselineTimers);
+            service.unregister('fast');
+            service.register({
+                name: 'failed',
+                check: async () => { throw new Error('dependency unavailable'); },
+            });
+            expect((await service.getHealthStatus()).checks.failed.status).toBe('fail');
+            expect(vi.getTimerCount()).toBe(baselineTimers);
+            service.unregister('failed');
+            service.register({
+                name: 'stalled', timeout: 50,
+                check: () => new Promise(() => undefined),
+            });
+            const pending = service.getHealthStatus();
+            await vi.advanceTimersByTimeAsync(50);
+            expect((await pending).checks.stalled.message).toBe('Health check timeout');
+            expect(vi.getTimerCount()).toBe(baselineTimers);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
 });
