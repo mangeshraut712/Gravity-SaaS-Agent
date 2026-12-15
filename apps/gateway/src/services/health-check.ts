@@ -113,11 +113,12 @@ export class HealthCheckService {
 
     private async runCheck(config: HealthCheckConfig): Promise<void> {
         const startTime = Date.now();
+        let timeoutId: ReturnType<typeof setTimeout> | undefined;
         try {
             const timeoutMs = config.timeout || 5000;
             const checkPromise = config.check();
             const timeoutPromise = new Promise<ComponentHealth>((_, reject) => {
-                setTimeout(() => reject(new Error('Health check timeout')), timeoutMs);
+                timeoutId = setTimeout(() => reject(new Error('Health check timeout')), timeoutMs);
             });
 
             const result = await Promise.race([checkPromise, timeoutPromise]);
@@ -133,6 +134,8 @@ export class HealthCheckService {
                 lastChecked: new Date().toISOString(),
             });
             logger.error(`Health check failed for ${config.name}`, undefined, error as Error);
+        } finally {
+            if (timeoutId !== undefined) clearTimeout(timeoutId);
         }
     }
 

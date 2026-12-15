@@ -128,14 +128,15 @@ export function createGatewayApp(deps: GatewayDependencies = {}): GatewayRuntime
     }));
 
     app.get('/stats', asyncHandler(async (req: Request, res: Response) => {
-        const cacheKey = 'system:stats';
+        // The payload carries this user's tier and usage, so the cache is per user.
+        const userId = (req.query.userId as string) || 'demo-user';
+        const cacheKey = `system:stats:${userId}`;
 
         const cached = await cacheManager.get<SystemStats>(cacheKey);
         if (cached) {
             return res.json({ success: true, data: cached, cached: true });
         }
 
-        const userId = (req.query.userId as string) || 'demo-user';
         const user = await db.getUser(userId);
         const tools = await mcp.getTools();
         const memUsage = process.memoryUsage();
@@ -191,6 +192,11 @@ export function createGatewayApp(deps: GatewayDependencies = {}): GatewayRuntime
 
     apiRouter.post('/chat', asyncHandler(async (req: Request, res: Response) => {
         const { message, userId = 'demo-user', conversationId, model, temperature, maxTokens, systemPrompt } = req.body;
+
+        // Nothing is stored or sent upstream for a request without a usable message
+        if (typeof message !== 'string' || !message.trim()) {
+            return res.status(400).json({ success: false, error: 'message must be a non-empty string' });
+        }
         // The agent's configured instructions; sent with each completion, never stored in history.
         const instructions = typeof systemPrompt === 'string' && systemPrompt.trim() ? systemPrompt.slice(0, 8000) : undefined;
 

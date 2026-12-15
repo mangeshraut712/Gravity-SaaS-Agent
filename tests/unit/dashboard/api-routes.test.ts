@@ -137,6 +137,24 @@ describe('dashboard chat route', () => {
         expect(fetchMock).not.toHaveBeenCalled();
     });
 
+    it.each([
+        ['a draft agent', { status: 'draft' }],
+        ['an agent with the web channel turned off', { status: 'active', channels: { web: false, whatsapp: false, api: false } }],
+    ])('does not answer for %s', async (_label, overrides) => {
+        mockTables({ agent: { ...agent, ...overrides } });
+        const fetchMock = vi.fn();
+        vi.stubGlobal('fetch', fetchMock);
+        const response = await chat(
+            new NextRequest('http://localhost/api/chat/agent-1', {
+                method: 'POST',
+                body: JSON.stringify({ message: 'Hi' }),
+            }),
+            { params: { agentId: 'agent-1' } },
+        );
+        expect(response.status).toBe(403);
+        expect(fetchMock).not.toHaveBeenCalled();
+    });
+
     it('counts the monthly quota across all of the owner\'s agents', async () => {
         let events: ReturnType<typeof builder> | undefined;
         mockTables({ messages: 100, ownerAgents: [{ id: 'agent-1' }, { id: 'agent-2' }] });

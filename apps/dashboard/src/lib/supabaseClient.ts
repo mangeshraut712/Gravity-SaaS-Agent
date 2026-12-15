@@ -1,4 +1,4 @@
-import { createClient } from '@supabase/supabase-js';
+import { createBrowserClient } from '@supabase/ssr';
 
 // Fallback values keep the build from failing if env vars are missing.
 // In real deployments you must set the proper Supabase URL and anon key.
@@ -7,11 +7,6 @@ const supabaseUrl =
 const supabaseAnonKey =
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'public-anon-key';
 
-export const supabaseClient = createClient(supabaseUrl, supabaseAnonKey, {
-  auth: {
-    persistSession: true,
-    autoRefreshToken: true,
-  },
-});
-
-
+// Cookie storage, matching createSupabaseServerClient. The plain supabase-js
+// client keeps the session in localStorage, which the server auth gate cannot see.
+export const supabaseClient = createBrowserClient(supabaseUrl, supabaseAnonKey);

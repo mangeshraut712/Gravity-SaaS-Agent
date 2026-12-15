@@ -1,19 +1,19 @@
 import { redirect } from 'next/navigation';
 import React from 'react';
 import { Sidebar } from '@/components/Sidebar';
-import { getSupabaseAdminClient } from '@/lib';
+import { createSupabaseServerClient } from '@/lib/supabaseServer';
 
-async function getSessionEmail() {
+async function getSessionEmail(): Promise<string | null> {
   try {
-    const admin = getSupabaseAdminClient();
+    const supabase = await createSupabaseServerClient();
     const {
       data: { user },
-    } = await admin.auth.getUser();
+    } = await supabase.auth.getUser();
 
     return user?.email ?? null;
   } catch {
-    // Fallback for development/offline
-    return 'mangesh@gravity.ai';
+    // Missing config or an unreadable cookie store is not a session.
+    return null;
   }
 }
 

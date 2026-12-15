@@ -107,7 +107,7 @@ export class SkillsPlatform {
    */
   async createWorkspace(userId: string, name: string, skillIds: string[] = []): Promise<Workspace> {
     const workspace: Workspace = {
-      id: `workspace-${Date.now()}`,
+      id: `workspace-${Date.now()}-${randomUUID()}`,
       userId,
       name,
       skills: skillIds,
@@ -162,7 +162,8 @@ export class SkillsPlatform {
       throw new Error(`Skill not found: ${skillId}`);
     }
     
-    if (!workspace) {
+    // A workspace belongs to one user; report another user's workspace as missing
+    if (!workspace || workspace.userId !== userId) {
       throw new Error(`Workspace not found: ${workspaceId}`);
     }
 

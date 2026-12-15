@@ -103,6 +103,20 @@ describe('CircuitBreaker', () => {
         expect(breaker.getState().failureCount).toBe(0);
     });
 
+    it('does not open on a failure that is only over the threshold when stale events are still counted', async () => {
+        vi.useFakeTimers();
+        const breaker = create({ failureThreshold: 2, monitoringWindow: 1000 });
+        // A failure recorded just after construction must still age out after
+        // one window, even if the next cleanup tick is almost a full window away.
+        await vi.advanceTimersByTimeAsync(100);
+        await expect(breaker.execute(() => Promise.reject(new Error('fail')))).rejects.toThrow('fail');
+        expect(breaker.getState()).toMatchObject({ status: 'closed', failureCount: 1 });
+
+        await vi.advanceTimersByTimeAsync(1800);
+        await expect(breaker.execute(() => Promise.reject(new Error('again')))).rejects.toThrow('again');
+        expect(breaker.getState()).toMatchObject({ status: 'closed', failureCount: 1 });
+    });
+
     it('keeps a recent failure when the first monitoring tick fires', async () => {
         vi.useFakeTimers();
         const breaker = create({ failureThreshold: 5, monitoringWindow: 1000 });
@@ -148,4 +162,41 @@ describe('CircuitBreakerManager', () => {
         expect(manager.remove('billing')).toBe(false);
         breaker.destroy();
     });
+
+    it('destroys breakers that are removed or replaced so their intervals stop', () => {
+        vi.useFakeTimers();
+        try {
+            const manager = new CircuitBreakerManager();
+            const config = { failureThreshold: 1, successThreshold: 1, timeout: 1000, monitoringWindow: 1000 };
+            const first = manager.create('a', config);
+            const firstSpy = vi.spyOn(first, 'destroy');
+            const second = manager.create('a', config);
+            expect(firstSpy).toHaveBeenCalledTimes(1);
+
+            const secondSpy = vi.spyOn(second, 'destroy');
+            manager.remove('a');
+            expect(secondSpy).toHaveBeenCalledTimes(1);
+            expect(vi.getTimerCount()).toBe(0);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+});
+
+it('keeps the deadline of a pending call when replacing its breaker', async () => {
+    vi.useFakeTimers();
+    const manager = new CircuitBreakerManager();
+    try {
+        const original = manager.create('pending', config);
+        const call = original.execute(() => new Promise<never>(() => {}));
+        const result = vi.fn();
+        void call.catch(result);
+        const replacement = manager.create('pending', config);
+        await vi.advanceTimersByTimeAsync(config.timeout);
+        expect(result).toHaveBeenCalledWith(expect.objectContaining({ message: expect.stringMatching(/timeout/i) }));
+        expect(replacement.getState().failureCount).toBe(0);
+    } finally {
+        manager.remove('pending');
+        vi.useRealTimers();
+    }
 });

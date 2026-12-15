@@ -175,6 +175,25 @@ describe('gateway routes', () => {
         });
     });
 
+    it('rejects a chat request without a usable message and stores nothing', async () => {
+        const runtime = buildApp();
+
+        await withServer(runtime.app, async (baseUrl) => {
+            for (const body of [{}, { message: 123 }, { message: { a: 1 } }, { message: '   ' }]) {
+                const response = await fetch(`${baseUrl}/api/v1/chat`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(body),
+                });
+                expect(response.status).toBe(400);
+                expect(await response.json()).toMatchObject({ success: false });
+            }
+        });
+
+        expect(runtime.calls).toHaveLength(0);
+        expect(runtime.sessions.size).toBe(0);
+    });
+
     it('reports degraded health, model failures, and the echo fallback', async () => {
         const degraded = buildApp({ health: 'degraded' });
         await withServer(degraded.app, async (baseUrl) => {
@@ -231,6 +250,22 @@ describe('gateway routes', () => {
                 body: JSON.stringify({ channelId: 'c', message: 'hi' }),
             });
             expect(missingChannel.status).toBe(500);
+        });
+    });
+
+    it('caches /stats per user instead of serving one user\'s tier to another', async () => {
+        const runtime = buildApp();
+
+        await withServer(runtime.app, async (baseUrl) => {
+            const demo = await (await fetch(`${baseUrl}/stats`)).json();
+            expect(demo.data.userTier).toBe('PRO');
+
+            const other = await (await fetch(`${baseUrl}/stats?userId=missing`)).json();
+            expect(other.data.userTier).toBe('FREE');
+            expect(other.cached).toBeUndefined();
+
+            const demoAgain = await (await fetch(`${baseUrl}/stats`)).json();
+            expect(demoAgain).toMatchObject({ cached: true, data: { userTier: 'PRO' } });
         });
     });
 

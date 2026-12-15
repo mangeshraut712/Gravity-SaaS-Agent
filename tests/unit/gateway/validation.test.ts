@@ -56,6 +56,24 @@ describe('request validation', () => {
         expect(res.statusCode).toBe(200);
     });
 
+    it('validates numeric and boolean query and path values that arrive as strings', () => {
+        const schema = {
+            query: { ...commonSchemas.pagination, active: { type: 'boolean' } },
+            params: { version: { type: 'number', minimum: 1 } },
+        };
+        const ok = runValidate(schema, {
+            query: { page: '2', limit: '50', active: 'true' },
+            params: { version: '3' },
+        });
+        expect(ok.next).toHaveBeenCalledOnce();
+
+        for (const query of [{ page: '0' }, { limit: '101' }, { page: 'abc' }, { page: '' }, { active: 'yes' }, { page: '0x10' }, { page: '1e1' }, { page: '9'.repeat(400) }]) {
+            const bad = runValidate(schema, { query, params: { version: '3' } });
+            expect(bad.next).not.toHaveBeenCalled();
+            expect(bad.res.statusCode).toBe(400);
+        }
+    });
+
     it('rejects missing, mistyped, and out of range values', () => {
         const cases = [
             { body: { name: { type: 'string', required: true } }, req: { body: {} }, message: 'name is required' },

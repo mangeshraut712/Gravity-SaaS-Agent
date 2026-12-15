@@ -176,7 +176,7 @@ The dashboard features a **modern 2026-style design** with:
 - **Icons:** Lucide React
 
 #### Backend (Gateway)
-- **Runtime:** Node.js 20+
+- **Runtime:** Node.js 24 recommended
 - **Framework:** Express.js
 - **Language:** TypeScript 5.0
 - **Caching:** Redis (ioredis) + LRU
@@ -206,7 +206,7 @@ The dashboard features a **modern 2026-style design** with:
 
 ### Prerequisites
 
-- Node.js 20+ and npm
+- Node.js 24 and npm (the locked dependencies no longer support Node.js 18)
 - Supabase account ([free tier](https://supabase.com))
 - Anthropic API key ([get one](https://console.anthropic.com))
 - Polar.sh account ([optional](https://polar.sh))
@@ -228,7 +228,15 @@ cp .env.example .env
 
 ### Environment Setup
 
-Create `.env` in the project root:
+For local npm development, create environment files in the workspaces:
+
+- `apps/dashboard/.env.local`: Supabase URL and keys, app URL, and optional Polar settings. Keep the service-role and webhook secrets server-side; never add a `NEXT_PUBLIC_` prefix to them.
+- `apps/gateway/.env`: provider settings such as `ANTHROPIC_API_KEY`, and optional `REDIS_URL`. Add shared settings to this file only if the gateway needs them.
+
+The root [`.env.example`](.env.example) is a reference. The default npm
+workspace commands run from the individual app directories, so the app
+loaders do not automatically read a lone root `.env` file. This combined
+example shows the settings; place them in the appropriate workspace file:
 
 ```bash
 # Database (Required)
@@ -267,7 +275,7 @@ REDIS_URL=redis://localhost:6379
 1. **Create Supabase Project**
    - Go to [Supabase Dashboard](https://app.supabase.com)
    - Create new project
-   - Copy URL and API keys to `.env`
+   - Copy the Supabase URL and keys to `apps/dashboard/.env.local`
 
 2. **Run Database Schema**
    ```bash

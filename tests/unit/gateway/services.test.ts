@@ -82,6 +82,20 @@ describe('HeartbeatService', () => {
         expect(ok).toHaveBeenCalledOnce();
         heartbeat.stop();
     });
+
+    it('does not leak a second timer when started twice', async () => {
+        vi.useFakeTimers();
+        const heartbeat = new HeartbeatService(1000);
+        const cb = vi.fn(async () => undefined);
+        heartbeat.onPulse(cb);
+        heartbeat.start();
+        heartbeat.start();
+        await vi.advanceTimersByTimeAsync(1000);
+        expect(cb).toHaveBeenCalledOnce();
+        heartbeat.stop();
+        await vi.advanceTimersByTimeAsync(1000);
+        expect(cb).toHaveBeenCalledOnce();
+    });
 });
 
 describe('SubscriptionService', () => {

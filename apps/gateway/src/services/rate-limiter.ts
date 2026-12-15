@@ -246,8 +246,9 @@ export function createTieredRateLimitMiddleware(
 // Default implementations
 export function getUserTierFromRequest(req: any): UserTier {
     // Extract tier from JWT token or user object
-    if (req.user?.tier) {
-        return req.user.tier as UserTier;
+    const tier = typeof req.user?.tier === 'string' ? req.user.tier.toUpperCase() : undefined;
+    if (tier && Object.prototype.hasOwnProperty.call(DEFAULT_TIER_CONFIGS, tier)) {
+        return tier as UserTier;
     }
     // Default to FREE if no tier found
     return 'FREE';

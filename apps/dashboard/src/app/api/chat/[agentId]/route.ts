@@ -50,7 +50,7 @@ export async function POST(req: NextRequest, context: any) {
     const { data: agent, error: agentError } = await admin
       .from('agents')
       .select(
-        'id, user_id, template_type, personality, custom_instructions, knowledge_base, status',
+        'id, user_id, template_type, personality, custom_instructions, knowledge_base, status, channels',
       )
       .eq('id', agentId)
       .single();
@@ -65,6 +65,21 @@ export async function POST(req: NextRequest, context: any) {
     if (agent.status === 'paused') {
       return NextResponse.json(
         { error: 'This agent is paused.' },
+        { status: 403 },
+      );
+    }
+
+    if (agent.status === 'draft') {
+      return NextResponse.json(
+        { error: 'This agent has not been launched yet.' },
+        { status: 403 },
+      );
+    }
+
+    // The launch wizard lets the owner turn the web channel off; this is the web endpoint
+    if ((agent.channels as { web?: boolean } | null)?.web === false) {
+      return NextResponse.json(
+        { error: 'Web chat is turned off for this agent.' },
         { status: 403 },
       );
     }
