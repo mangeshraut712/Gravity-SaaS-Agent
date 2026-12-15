@@ -40,7 +40,7 @@ export class OpenRouterProvider implements IModelProvider {
               role: msg.role,
               content: msg.content
             })),
-            maxTokens: request.maxTokens || 4000,
+            max_tokens: request.maxTokens || 4000,
             temperature: resolveTemperature(request.temperature),
             stream: request.stream || false
           };

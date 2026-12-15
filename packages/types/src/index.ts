@@ -145,7 +145,7 @@ export interface ModelRequest {
     role: 'system' | 'user' | 'assistant';
     content: string;
   }>;
-  maxTokens?: number;
+  max_tokens?: number;
   temperature?: number;
   stream?: boolean;
 }
