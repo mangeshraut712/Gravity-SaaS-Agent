@@ -424,6 +424,7 @@ function PricingSection() {
 // FOOTER COMPONENT
 // ============================================
 function Footer() {
+    const sectionLinks: Record<string, string> = { Features: '#features', Pricing: '#pricing' };
     const footerLinks = {
         Product: ['Features', 'Pricing', 'Templates', 'API'],
         Company: ['About', 'Blog', 'Careers', 'Press'],
@@ -453,7 +454,7 @@ function Footer() {
                             <ul className="space-y-3">
                                 {links.map((link) => (
                                     <li key={link}>
-                                        <a href="#" className="text-sm text-gray-600 hover:text-black transition-colors">
+                                        <a href={sectionLinks[link] ?? "#"} className="text-sm text-gray-600 hover:text-black transition-colors">
                                             {link}
                                         </a>
                                     </li>
