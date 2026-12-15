@@ -176,7 +176,7 @@ The dashboard features a **modern 2026-style design** with:
 - **Icons:** Lucide React
 
 #### Backend (Gateway)
-- **Runtime:** Node.js 18+
+- **Runtime:** Node.js 24 recommended
 - **Framework:** Express.js
 - **Language:** TypeScript 5.0
 - **Caching:** Redis (ioredis) + LRU
@@ -206,7 +206,7 @@ The dashboard features a **modern 2026-style design** with:
 
 ### Prerequisites
 
-- Node.js 18+ and npm
+- Node.js 24 and npm (the locked dependencies no longer support Node.js 18)
 - Supabase account ([free tier](https://supabase.com))
 - Anthropic API key ([get one](https://console.anthropic.com))
 - Polar.sh account ([optional](https://polar.sh))
