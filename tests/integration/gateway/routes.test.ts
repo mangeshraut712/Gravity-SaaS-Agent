@@ -253,6 +253,22 @@ describe('gateway routes', () => {
         });
     });
 
+    it('caches /stats per user instead of serving one user\'s tier to another', async () => {
+        const runtime = buildApp();
+
+        await withServer(runtime.app, async (baseUrl) => {
+            const demo = await (await fetch(`${baseUrl}/stats`)).json();
+            expect(demo.data.userTier).toBe('PRO');
+
+            const other = await (await fetch(`${baseUrl}/stats?userId=missing`)).json();
+            expect(other.data.userTier).toBe('FREE');
+            expect(other.cached).toBeUndefined();
+
+            const demoAgain = await (await fetch(`${baseUrl}/stats`)).json();
+            expect(demoAgain).toMatchObject({ cached: true, data: { userTier: 'PRO' } });
+        });
+    });
+
     it('sends the agent system prompt with each completion without storing it in history', async () => {
         const runtime = buildApp();
         await withServer(runtime.app, async (baseUrl) => {
