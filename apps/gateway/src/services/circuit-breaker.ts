@@ -38,7 +38,6 @@ export class CircuitBreaker {
     private state: CircuitBreakerState;
     private eventHistory: CircuitBreakerEvent[] = [];
     private eventHandlers: Map<CircuitBreakerEventType, CircuitBreakerEventHandler[]> = new Map();
-    private activeTimeouts: Set<ReturnType<typeof setTimeout>> = new Set();
     private monitoringInterval: ReturnType<typeof setInterval> | null = null;
 
     constructor(config: CircuitBreakerConfig) {
@@ -66,10 +65,6 @@ export class CircuitBreaker {
             clearInterval(this.monitoringInterval);
             this.monitoringInterval = null;
         }
-        for (const tid of this.activeTimeouts) {
-            clearTimeout(tid);
-        }
-        this.activeTimeouts.clear();
     }
 
     private cleanupOldEvents(): void {
@@ -140,22 +135,18 @@ export class CircuitBreaker {
         }
 
         const startTime = Date.now();
+        // Each call owns its deadline, even if the manager replaces this breaker.
         let timeoutId: ReturnType<typeof setTimeout> | null = null;
         try {
             const timeoutPromise = new Promise<never>((_, reject) => {
                 timeoutId = setTimeout(() => {
-                    if (timeoutId) {
-                        this.activeTimeouts.delete(timeoutId);
-                    }
                     reject(new CircuitBreakerError('Function timeout', this.config.name, this.state));
                 }, this.config.timeout);
-                this.activeTimeouts.add(timeoutId);
             });
 
             const result = await Promise.race([fn(), timeoutPromise]);
             if (timeoutId) {
                 clearTimeout(timeoutId);
-                this.activeTimeouts.delete(timeoutId);
                 timeoutId = null;
             }
 
@@ -165,7 +156,6 @@ export class CircuitBreaker {
         } catch (error) {
             if (timeoutId) {
                 clearTimeout(timeoutId);
-                this.activeTimeouts.delete(timeoutId);
                 timeoutId = null;
             }
             const duration = Date.now() - startTime;
@@ -233,10 +223,6 @@ export class CircuitBreaker {
     }
 
     reset(): void {
-        for (const tid of this.activeTimeouts) {
-            clearTimeout(tid);
-        }
-        this.activeTimeouts.clear();
         this.state = {
             status: 'closed',
             failureCount: 0,
@@ -321,6 +307,7 @@ export class CircuitBreakerManager {
     private breakers: Map<string, CircuitBreaker> = new Map();
 
     create(name: string, config: Omit<CircuitBreakerConfig, 'name'>): CircuitBreaker {
+        this.breakers.get(name)?.destroy();
         const breaker = new CircuitBreaker({ ...config, name });
         this.breakers.set(name, breaker);
         logger.info(`Circuit breaker created: ${name}`);
@@ -335,6 +322,7 @@ export class CircuitBreakerManager {
         const breaker = this.breakers.get(name);
         if (breaker) {
             breaker.reset();
+            breaker.destroy();
             return this.breakers.delete(name);
         }
         return false;
