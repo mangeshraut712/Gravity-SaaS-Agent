@@ -124,7 +124,9 @@ describe('HealthCheckService', () => {
     });
 
     it('releases completed and failed check deadlines while preserving real timeouts', async () => {
-        vi.useFakeTimers();
+        // Count request deadlines only. The service also monitors event-loop lag
+        // with an interval and an immediate, independent of request cleanup.
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
         try {
             const service = create();
             const baselineTimers = vi.getTimerCount();

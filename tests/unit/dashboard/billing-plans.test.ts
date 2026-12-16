@@ -56,6 +56,18 @@ describe('billing plans', () => {
         expect(business).not.toContain('customer_email');
     });
 
+    it('round trips checkout product and return paths for both paid plans', () => {
+        process.env.NEXT_PUBLIC_APP_URL = 'https://app.example/';
+        for (const tier of ['pro', 'business'] as const) {
+            const key = 'POLAR_' + tier.toUpperCase() + '_PRODUCT_ID';
+            process.env[key] = process.env['NEXT_PUBLIC_' + key] = tier + '-id';
+            const params = new URL(buildPolarCheckoutUrl(tier, null)!).searchParams;
+            expect(resolveTierFromProductId(params.get('product_id'))).toBe(tier);
+            expect(params.get('cancel_url')).toBe('https://app.example/billing?status=cancelled');
+            expect(params.get('success_url')).toBe('https://app.example/billing?status=success');
+        }
+    });
+
     it('uses browser-safe public configuration for checkout URLs', () => {
         delete process.env.APP_URL;
         delete process.env.POLAR_PRO_PRODUCT_ID;
@@ -69,4 +81,10 @@ describe('billing plans', () => {
         expect(url).toContain('product_id=public-pro-product');
         expect(url).toContain('success_url=https%3A%2F%2Fapp.example%2Fbilling%3Fstatus%3Dsuccess');
     });
+});
+
+it('uses UTC when browser and server calendar months differ', async () => {
+    const { billingMonthStart } = await import('../../../apps/dashboard/src/lib/billingPlans.js');
+    expect(billingMonthStart(new Date('2027-01-01T02:00:00+05:30'))).toBe('2026-12-01T00:00:00.000Z');
+    expect(billingMonthStart(new Date('2026-12-31T18:00:00-08:00'))).toBe('2027-01-01T00:00:00.000Z');
 });

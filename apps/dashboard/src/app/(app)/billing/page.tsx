@@ -1,15 +1,11 @@
 "use client";
 
+import { planFeatures } from '@/lib/billingPlans';
 import React from 'react';
-import { Sparkles, Check, Zap, ArrowRight, Shield, Globe, MessageSquare, CreditCard } from 'lucide-react';
-import {
-  buildPolarCheckoutUrl,
-  cn,
-  getPlanLimits,
-  getUsageSnapshotForCurrentUser,
-  supabaseClient,
-  type SubscriptionTier,
-} from '@/lib';
+import { Sparkles, Check, Zap, ArrowRight, Shield, Globe, CreditCard } from 'lucide-react';
+import { buildPolarCheckoutUrl } from '@/lib/billingPlans';
+import { useAuth } from '@/hooks';
+import { useUsageSnapshot } from '@/hooks/useUsageSnapshot';
 import { Badge, Button } from '@/components/ui';
 
 const plans = [
@@ -18,8 +14,7 @@ const plans = [
     name: 'Free',
     price: '$0',
     desc: 'For hobbyists exploring AI.',
-    features: ['1 AI Agent', '100 messages/mo', 'Web Chat Widget', 'Standard Latency'],
-    buttonText: 'Current Plan',
+    features: [...planFeatures('free'), 'Web Chat Widget', 'Standard Latency'],
     premium: false
   },
   {
@@ -27,8 +22,7 @@ const plans = [
     name: 'Pro',
     price: '$49',
     desc: 'For growing businesses.',
-    features: ['5 AI Agents', '5,000 messages/mo', 'WhatsApp Channel', 'API Access', 'Priority Support'],
-    buttonText: 'Upgrade to Pro',
+    features: [...planFeatures('pro'), 'WhatsApp Channel', 'API Access', 'Priority Support'],
     premium: true,
     popular: true
   },
@@ -37,43 +31,30 @@ const plans = [
     name: 'Business',
     price: '$199',
     desc: 'For large enterprises.',
-    features: ['Unlimited Agents', '25,000 messages/mo', 'White-labeling', 'Dedicated Manager', 'Custom Training'],
-    buttonText: 'Contact Sales',
+    features: [...planFeatures('business'), 'White-labeling', 'Dedicated Manager', 'Custom Training'],
     premium: true
   }
-];
+] as const;
 
 export default function BillingPage() {
-  const [loading, setLoading] = React.useState(true);
-  const [tier, setTier] = React.useState<SubscriptionTier>('free');
-  const [email, setEmail] = React.useState<string | null>(null);
-  const [agentsUsed, setAgentsUsed] = React.useState(0);
-  const [messagesUsed, setMessagesUsed] = React.useState(0);
+  const { user } = useAuth();
+  return <AccountBilling key={user?.id} email={user?.email ?? null} />;
+}
 
-  const limits = getPlanLimits(tier);
-
-  React.useEffect(() => {
-    void (async () => {
-      setLoading(true);
-      try {
-        const usage = await getUsageSnapshotForCurrentUser();
-        if (usage) {
-          setTier(usage.tier);
-          setAgentsUsed(usage.agentsCount);
-          setMessagesUsed(usage.messagesThisMonth);
-        }
-        const {
-          data: { user },
-        } = await supabaseClient.auth.getUser();
-        setEmail(user?.email ?? null);
-      } finally {
-        setLoading(false);
-      }
-    })();
-  }, []);
-
-  const proCheckout = buildPolarCheckoutUrl('pro', email);
-  const businessCheckout = buildPolarCheckoutUrl('business', email);
+function AccountBilling({ email }: { email: string | null }) {
+  const { usage, retry } = useUsageSnapshot();
+  if (usage === undefined) return <p className="p-6" role="status">Loading billing…</p>;
+  if (!usage) {
+    return (
+      <div role="alert" className="p-6">
+        Billing is unavailable.{' '}
+        <button className="underline" onClick={retry}>Retry</button>
+      </div>
+    );
+  }
+  const { tier, agentsCount: agentsUsed, messagesThisMonth: messagesUsed, limits } = usage;
+  const currentIndex = plans.findIndex(plan => plan.id === tier);
+  const upgrade = plans[currentIndex + 1];
 
   return (
     <div className="p-6 lg:p-10 space-y-12 animate-slide-up selection:bg-violet-500/30 text-black">
@@ -132,25 +113,28 @@ export default function BillingPage() {
           <div className="space-y-2 relative z-10">
             <h3 className="text-xl font-bold text-black flex items-center gap-2">
               <Sparkles className="h-5 w-5 text-violet-600" />
-              Upgrade to unlock Pro
+              {upgrade ? 'Explore ' + upgrade.name : 'Your plan includes the highest limits'}
             </h3>
             <p className="text-sm text-black/60 leading-relaxed font-medium">
-              Get WhatsApp Business integration, REST API access, and 5x more message capacity to supercharge your growth.
+              Compare the agent and message limits for each plan.
             </p>
           </div>
           <div className="pt-6 relative z-10">
-            <Button variant="premium" className="w-full gap-2 h-12! font-bold uppercase tracking-widest text-[11px]">
-              View Pro Features <ArrowRight className="h-4 w-4" />
+            <Button asChild variant="premium" className="w-full gap-2 h-12! font-bold uppercase tracking-widest text-[11px]">
+              <a href="#plans">Compare plans <ArrowRight className="h-4 w-4" /></a>
             </Button>
           </div>
         </div>
       </div>
 
       {/* Plan Selections */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-        {plans.map((plan) => (
-          <div key={plan.id} className={`card p-8 flex flex-col transition-all hover:translate-y-[-8px] hover:border-black/10 ${plan.popular ? 'border-violet-500/30' : 'border-black/10'} bg-black/2 relative overflow-hidden`}>
-            {plan.popular && (
+      <div id="plans" className="grid grid-cols-1 md:grid-cols-3 gap-8">
+        {plans.map((plan, index) => {
+          const canUpgrade = currentIndex >= 0 && index > currentIndex;
+          const checkout = canUpgrade ? buildPolarCheckoutUrl(plan.id, email) : null;
+          return (
+          <div key={plan.id} className={`card p-8 flex flex-col transition-all hover:translate-y-[-8px] hover:border-black/10 ${plan.id === 'pro' ? 'border-violet-500/30' : 'border-black/10'} bg-black/2 relative overflow-hidden`}>
+            {plan.id === 'pro' && (
               <div className="absolute -top-1 left-1/2 -translate-x-1/2">
                 <div className="bg-linear-to-r from-violet-600 to-indigo-600 px-4 py-1.5 rounded-b-xl text-[10px] font-black uppercase tracking-[0.2em] text-white shadow-xl">Most Popular</div>
               </div>
@@ -179,22 +163,18 @@ export default function BillingPage() {
             </ul>
 
             <Button
-              variant={plan.popular ? 'premium' : tier === plan.id ? 'outline' : 'default'}
-              className={cn("w-full h-12! font-bold uppercase tracking-widest text-[10px]", tier === plan.id && "border-black/10! bg-black/5! text-black/60! cursor-not-allowed")}
-              asChild={tier !== plan.id && !!(plan.id === 'pro' ? proCheckout : plan.id === 'business' ? businessCheckout : null)}
-              disabled={tier === plan.id}
+              variant={checkout ? 'premium' : 'outline'}
+              className="w-full h-12! font-bold"
+              asChild={!!checkout}
+              disabled={!checkout}
             >
-              {tier === plan.id ? plan.buttonText : (
-                <>
-                  {plan.id === 'pro' && proCheckout && <a href={proCheckout}>{plan.buttonText}</a>}
-                  {plan.id === 'business' && businessCheckout && <a href={businessCheckout}>{plan.buttonText}</a>}
-                  {(!proCheckout && plan.id === 'pro') || (!businessCheckout && plan.id === 'business') ? plan.buttonText : null}
-                  {plan.id === 'free' && plan.buttonText}
-                </>
-              )}
+              {checkout ? <a href={checkout}>Upgrade to {plan.name}</a>
+                : tier === plan.id ? 'Current Plan'
+                : canUpgrade ? 'Checkout unavailable' : 'Lower tier'}
             </Button>
           </div>
-        ))}
+          );
+        })}
       </div>
 
       {/* Payment Security */}

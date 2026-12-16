@@ -1,16 +1,11 @@
 import { supabaseClient } from './supabaseClient';
-import { getPlanLimits, type PlanLimits, type SubscriptionTier } from './billingPlans';
+import { billingMonthStart, getPlanLimits, type PlanLimits, type SubscriptionTier } from './billingPlans';
 
 export interface UsageSnapshot {
   tier: SubscriptionTier;
   limits: PlanLimits;
   agentsCount: number;
   messagesThisMonth: number;
-}
-
-function currentMonthStart() {
-  const now = new Date();
-  return new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
 }
 
 export async function getUsageSnapshotForCurrentUser(): Promise<UsageSnapshot | null> {
@@ -32,7 +27,7 @@ export async function getUsageSnapshotForCurrentUser(): Promise<UsageSnapshot | 
   const tier = (profile.subscription_tier as SubscriptionTier) ?? 'free';
   const limits = getPlanLimits(tier);
 
-  const [{ count: agentsCount }, { count: messagesCount }] = await Promise.all([
+  const [{ count: agentsCount, error: agentsError }, { count: messagesCount, error: messagesError }] = await Promise.all([
     supabaseClient
       .from('agents')
       .select('id', { count: 'exact', head: true })
@@ -41,8 +36,10 @@ export async function getUsageSnapshotForCurrentUser(): Promise<UsageSnapshot | 
       .from('analytics_events')
       .select('id', { count: 'exact', head: true })
       .eq('event_type', 'message_sent')
-      .gte('created_at', currentMonthStart()),
+      .gte('created_at', billingMonthStart()),
   ]);
+
+  if (agentsError || messagesError) return null;
 
   return {
     tier,

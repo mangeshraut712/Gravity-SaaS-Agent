@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { billingMonthStart } from '../../../../lib/billingPlans';
 import { getPlanLimits, getSupabaseAdminClient } from '../../../../lib';
 
 // `npm run dev:gateway` listens on 3003 (apps/gateway/src/index.ts); Docker Compose
@@ -102,10 +103,6 @@ export async function POST(req: NextRequest, context: any) {
       (owner.subscription_tier as 'free' | 'pro' | 'business') ?? 'free',
     );
 
-    const monthStart = new Date();
-    monthStart.setDate(1);
-    monthStart.setHours(0, 0, 0, 0);
-
     // The plan limit is per account, so count across every agent the owner has.
     const { data: ownerAgents } = await admin
       .from('agents')
@@ -120,7 +117,7 @@ export async function POST(req: NextRequest, context: any) {
       .select('id', { head: true, count: 'exact' })
       .eq('event_type', 'message_sent')
       .in('agent_id', ownerAgentIds)
-      .gte('created_at', monthStart.toISOString());
+      .gte('created_at', billingMonthStart());
 
     if ((messagesThisMonth ?? 0) >= limits.maxMessagesPerMonth) {
       return NextResponse.json(
