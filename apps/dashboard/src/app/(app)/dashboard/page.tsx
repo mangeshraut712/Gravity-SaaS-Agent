@@ -1,12 +1,10 @@
 "use client";
 
-
-
 import Link from 'next/link';
 import React from 'react';
 import { Plus, Search } from 'lucide-react';
 import { useAuth } from '@/hooks';
-import { getUsageSnapshotForCurrentUser, type UsageSnapshot } from '@/lib/usage';
+import { useUsageSnapshot } from '@/hooks/useUsageSnapshot';
 
 export default function DashboardPage() {
   const { user } = useAuth();
@@ -16,15 +14,7 @@ export default function DashboardPage() {
 }
 
 function Workspace({ displayName }: { displayName: string }) {
-  const [usage, setUsage] = React.useState<UsageSnapshot | null>();
-  const [attempt, setAttempt] = React.useState(0);
-  React.useEffect(() => {
-    let active = true;
-    void getUsageSnapshotForCurrentUser().catch(() => null).then(result => {
-      if (active) setUsage(result);
-    });
-    return () => { active = false; };
-  }, [attempt]);
+  const { usage, retry } = useUsageSnapshot();
   return (
     <div className="p-6 lg:p-10 space-y-10 selection:bg-violet-500/30">
       {/* Welcome + Header */}
@@ -55,10 +45,7 @@ function Workspace({ displayName }: { displayName: string }) {
       ) : usage === null ? (
         <div role="alert">
           Usage is unavailable.{' '}
-          <button className="underline" onClick={() => {
-            setUsage(undefined);
-            setAttempt(value => value + 1);
-          }}>Retry</button>
+          <button className="underline" onClick={retry}>Retry</button>
         </div>
       ) : (
         <>

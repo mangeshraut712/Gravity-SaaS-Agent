@@ -82,3 +82,9 @@ describe('billing plans', () => {
         expect(url).toContain('success_url=https%3A%2F%2Fapp.example%2Fbilling%3Fstatus%3Dsuccess');
     });
 });
+
+it('uses UTC when browser and server calendar months differ', async () => {
+    const { billingMonthStart } = await import('../../../apps/dashboard/src/lib/billingPlans.js');
+    expect(billingMonthStart(new Date('2027-01-01T02:00:00+05:30'))).toBe('2026-12-01T00:00:00.000Z');
+    expect(billingMonthStart(new Date('2026-12-31T18:00:00-08:00'))).toBe('2027-01-01T00:00:00.000Z');
+});

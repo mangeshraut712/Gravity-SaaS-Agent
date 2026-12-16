@@ -76,3 +76,8 @@ export function planFeatures(tier: SubscriptionTier) {
     `${maxMessagesPerMonth.toLocaleString('en-US')} messages/month`,
   ];
 }
+
+// Use the same monthly boundary in the browser and on the chat server.
+export function billingMonthStart(now = new Date()): string {
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
+}

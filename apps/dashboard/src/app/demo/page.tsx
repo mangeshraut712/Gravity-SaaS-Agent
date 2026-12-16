@@ -12,9 +12,16 @@ const examples = [
 
 export default function Demo() {
   const [tier, setTier] = useState<SubscriptionTier>("free");
-  const [turns, setTurns] = useState<number[]>([]);
+  const initial = { count: 0, handoffs: 0, turns: [] as number[] };
+  const [{ count, handoffs, turns }, setSession] = useState(initial);
   const limit = getPlanLimits(tier).maxMessagesPerMonth;
-  const count = turns.length;
+  function ask(index: number) {
+    setSession(previous => previous.count >= limit ? previous : {
+      count: previous.count + 1,
+      handoffs: previous.handoffs + Number(index === 2),
+      turns: [...previous.turns.slice(-2), index],
+    });
+  }
   return (
     <main className="min-h-screen bg-gray-50 px-5 py-12 text-gray-950">
       <div className="mx-auto max-w-4xl space-y-8">
@@ -28,8 +35,8 @@ export default function Demo() {
           <section className="space-y-4 rounded-3xl border bg-white p-6 md:col-span-2">
             <h2 className="text-xl font-semibold">Customer chat</h2>
             <div role="log" aria-label="Conversation" className="space-y-3">
-              {turns.slice(-3).map((index, i) => (
-                <div key={count + i} className="space-y-2">
+              {turns.map((index, i) => (
+                <div key={count - turns.length + i} className="space-y-2">
                   <p className="ml-auto w-fit rounded-xl bg-violet-700 p-3 text-white">{examples[index][0]}</p>
                   <p className="rounded-xl bg-gray-100 p-3">{examples[index][1]}</p>
                 </div>
@@ -38,7 +45,7 @@ export default function Demo() {
             {count > 3 && <p>Showing the last three questions.</p>}
             {examples.map(([question], i) => (
               <button className="block rounded-xl border px-4 py-2 text-left hover:bg-violet-50 disabled:opacity-50" key={question}
-                disabled={count >= limit} onClick={() => setTurns(previous => [...previous, i])}>{question}</button>
+                disabled={count >= limit} onClick={() => ask(i)}>{question}</button>
             ))}
           </section>
           <aside className="space-y-4 rounded-3xl border bg-white p-6">
@@ -50,8 +57,8 @@ export default function Demo() {
             </label>
             <p role="status">{count} / {limit.toLocaleString("en-US")} monthly messages{count >= limit && " · Limit reached"}</p>
             <progress className="w-full accent-violet-700" aria-label="Monthly messages" value={count} max={limit} />
-            <p>Handoff requests: {turns.filter(index => index === 2).length}</p>
-            <button className="underline" onClick={() => { setTurns([]); setTier("free"); }}>Reset demo</button>
+            <p>Handoff requests: {handoffs}</p>
+            <button className="underline" onClick={() => { setSession(initial); setTier("free"); }}>Reset demo</button>
             <Link className="block rounded-xl bg-black p-3 text-center text-white" href="/signup">Create your workspace</Link>
           </aside>
         </div>
