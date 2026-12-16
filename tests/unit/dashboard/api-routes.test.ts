@@ -2,8 +2,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import { Webhook } from 'standardwebhooks';
 
-const { admin, getSupabaseAdminClient, polarWebhookSecret } = vi.hoisted(() => {
-    const polarWebhookSecret = 'whsec_c3ludGhldGljLXBvbGFyLXdlYmhvb2sta2V5';
+const { admin, getSupabaseAdminClient, polarWebhookSecret } = await vi.hoisted(async () => {
+    const { randomBytes } = await import('node:crypto');
+    const polarWebhookSecret = `whsec_${randomBytes(32).toString('base64')}`;
     const admin = { from: vi.fn() };
     process.env.POLAR_WEBHOOK_SECRET = polarWebhookSecret;
     return {
