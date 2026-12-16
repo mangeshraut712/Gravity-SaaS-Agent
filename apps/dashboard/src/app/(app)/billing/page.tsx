@@ -1,5 +1,6 @@
 "use client";
 
+import { planFeatures } from '@/lib/billingPlans';
 import React from 'react';
 import { Sparkles, Check, Zap, ArrowRight, Shield, Globe, MessageSquare, CreditCard } from 'lucide-react';
 import {
@@ -18,7 +19,7 @@ const plans = [
     name: 'Free',
     price: '$0',
     desc: 'For hobbyists exploring AI.',
-    features: ['1 AI Agent', '100 messages/mo', 'Web Chat Widget', 'Standard Latency'],
+    features: [...planFeatures('free'), 'Web Chat Widget', 'Standard Latency'],
     buttonText: 'Current Plan',
     premium: false
   },
@@ -27,7 +28,7 @@ const plans = [
     name: 'Pro',
     price: '$49',
     desc: 'For growing businesses.',
-    features: ['5 AI Agents', '5,000 messages/mo', 'WhatsApp Channel', 'API Access', 'Priority Support'],
+    features: [...planFeatures('pro'), 'WhatsApp Channel', 'API Access', 'Priority Support'],
     buttonText: 'Upgrade to Pro',
     premium: true,
     popular: true
@@ -37,7 +38,7 @@ const plans = [
     name: 'Business',
     price: '$199',
     desc: 'For large enterprises.',
-    features: ['Unlimited Agents', '25,000 messages/mo', 'White-labeling', 'Dedicated Manager', 'Custom Training'],
+    features: [...planFeatures('business'), 'White-labeling', 'Dedicated Manager', 'Custom Training'],
     buttonText: 'Contact Sales',
     premium: true
   }
@@ -135,7 +136,7 @@ export default function BillingPage() {
               Upgrade to unlock Pro
             </h3>
             <p className="text-sm text-black/60 leading-relaxed font-medium">
-              Get WhatsApp Business integration, REST API access, and 5x more message capacity to supercharge your growth.
+              Get WhatsApp Business integration, REST API access, and higher message limits to supercharge your growth.
             </p>
           </div>
           <div className="pt-6 relative z-10">

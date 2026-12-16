@@ -17,7 +17,7 @@
 
 ## 📖 Overview
 
-Gravity is a **production-ready, multi-tenant AI agent SaaS platform** that enables businesses to deploy branded AI agents across web chat, WhatsApp, Telegram, and custom API channels. Built with Next.js 15, Express, and Supabase, it provides everything you need to launch and scale an AI agent business.
+Gravity is a **production-ready, multi-tenant AI agent SaaS platform** that enables businesses to deploy branded AI agents across web chat, WhatsApp, Telegram, and custom API channels. Built with Next.js 16, Express, and Supabase, it provides everything you need to launch and scale an AI agent business.
 
 ### 🎯 Perfect For
 
@@ -132,7 +132,7 @@ The dashboard features a **modern 2026-style design** with:
 
 ```
 ┌──────────────────────────────────────────────────────────────┐
-│                  Dashboard (Next.js 15)                      │
+│                  Dashboard (Next.js 16)                      │
 │  ┌────────────┬──────────────┬──────────────┬─────────────┐ │
 │  │  Landing   │ Auth (JWT)   │ Agent Builder│  Analytics  │ │
 │  │   Pages    │ Supabase Auth│  Templates   │  Dashboards │ │
@@ -168,7 +168,7 @@ The dashboard features a **modern 2026-style design** with:
 ### Tech Stack
 
 #### Frontend (Dashboard)
-- **Framework:** Next.js 15 (App Router)
+- **Framework:** Next.js 16 (App Router)
 - **UI:** React 18, Tailwind CSS, Radix UI
 - **State:** Zustand, TanStack Query
 - **Charts:** Recharts
@@ -363,8 +363,8 @@ Gravity-SaaS-Agent/
 | Feature | Free | Pro | Business |
 |---------|------|-----|----------|
 | **Price** | $0/mo | $49/mo | $199/mo |
-| **Agents** | 1 | 5 | Unlimited |
-| **Messages/Month** | 100 | 5,000 | 50,000 |
+| **Agents** | 1 | 5 | 10,000 |
+| **Messages/Month** | 100 | 5,000 | 1,000,000 |
 | **Channels** | Web Only | All Channels | All Channels |
 | **Branding** | "Powered by Gravity" | White-label | White-label |
 | **API Access** | ❌ | ✅ | ✅ |
@@ -615,23 +615,9 @@ Built with amazing open-source technologies:
 
 ## 🗺️ Roadmap
 
-### Q1 2026
-- [ ] Voice agent support
-- [ ] Multi-language support
-- [ ] Advanced analytics
-- [ ] Plugin marketplace
+The public [sample workspace](http://localhost:3000/demo) runs with `npm run dev:dashboard`. Choose a sample customer question, compare plan usage and reset the session. Replies are scripted. No signup, model key or checkout is needed.
 
-### Q2 2026
-- [ ] Mobile apps (iOS/Android)
-- [ ] Enterprise SSO
-- [ ] Advanced RBAC
-- [ ] White-label customization
-
-### Q3 2026
-- [ ] AI agent training interface
-- [ ] Knowledge base builder
-- [ ] A/B testing framework
-- [ ] Advanced workflow builder
+Future work includes live voice support, enterprise SSO and comparative agent evaluations.
 
 ---
 

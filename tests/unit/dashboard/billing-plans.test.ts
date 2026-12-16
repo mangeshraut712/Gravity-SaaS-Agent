@@ -56,6 +56,18 @@ describe('billing plans', () => {
         expect(business).not.toContain('customer_email');
     });
 
+    it('round trips checkout product and return paths for both paid plans', () => {
+        process.env.NEXT_PUBLIC_APP_URL = 'https://app.example/';
+        for (const tier of ['pro', 'business'] as const) {
+            const key = 'POLAR_' + tier.toUpperCase() + '_PRODUCT_ID';
+            process.env[key] = process.env['NEXT_PUBLIC_' + key] = tier + '-id';
+            const params = new URL(buildPolarCheckoutUrl(tier, null)!).searchParams;
+            expect(resolveTierFromProductId(params.get('product_id'))).toBe(tier);
+            expect(params.get('cancel_url')).toBe('https://app.example/billing?status=cancelled');
+            expect(params.get('success_url')).toBe('https://app.example/billing?status=success');
+        }
+    });
+
     it('uses browser-safe public configuration for checkout URLs', () => {
         delete process.env.APP_URL;
         delete process.env.POLAR_PRO_PRODUCT_ID;

@@ -53,11 +53,12 @@ export function buildPolarCheckoutUrl(
     return null;
   }
 
+  const root = appUrl.replace(/\/+$/, '');
   const base = 'https://polar.sh/checkout';
   const params = new URLSearchParams({
     product_id: productId,
-    success_url: `${appUrl}/billing?status=success`,
-    cancel_url: `${appUrl}/billing?status=cancelled`,
+    success_url: `${root}/billing?status=success`,
+    cancel_url: `${root}/billing?status=cancelled`,
   });
 
   if (customerEmail) {
@@ -67,3 +68,11 @@ export function buildPolarCheckoutUrl(
   return `${base}?${params.toString()}`;
 }
 
+
+export function planFeatures(tier: SubscriptionTier) {
+  const { maxAgents, maxMessagesPerMonth } = getPlanLimits(tier);
+  return [
+    `${maxAgents.toLocaleString('en-US')} AI agent${maxAgents === 1 ? '' : 's'}`,
+    `${maxMessagesPerMonth.toLocaleString('en-US')} messages/month`,
+  ];
+}

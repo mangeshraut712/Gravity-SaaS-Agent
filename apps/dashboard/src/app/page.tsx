@@ -1,5 +1,6 @@
 'use client';
 
+import { planFeatures } from '@/lib/billingPlans';
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import {
@@ -172,10 +173,10 @@ function HeroSection() {
                         Start Building Free
                         <ArrowRight className="h-5 w-5 group-hover:translate-x-1 transition-transform" />
                     </Link>
-                    <button className="group px-8 py-4 rounded-2xl bg-gray-100 border border-gray-200 text-black text-lg font-medium hover:bg-gray-200 transition-all flex items-center gap-3">
+                    <Link href="/demo" className="group px-8 py-4 rounded-2xl bg-gray-100 border border-gray-200 text-black text-lg font-medium hover:bg-gray-200 transition-all flex items-center gap-3">
                         <Play className="h-5 w-5" />
-                        Watch Demo
-                    </button>
+                        Try the demo
+                    </Link>
                 </motion.div>
 
                 {/* Social Proof */}
@@ -332,11 +333,11 @@ function HowItWorksSection() {
 function PricingSection() {
     const plans = [
         {
-            name: 'Starter',
+            name: 'Free',
             price: '$0',
             period: 'forever',
             description: 'Perfect for trying out Gravity',
-            features: ['1 AI Agent', '100 messages/month', 'Web Chat Widget', 'Email Support'],
+            features: [...planFeatures('free'), 'Web Chat Widget', 'Email Support'],
             cta: 'Start Free',
             popular: false
         },
@@ -345,17 +346,17 @@ function PricingSection() {
             price: '$49',
             period: '/month',
             description: 'For growing businesses',
-            features: ['5 AI Agents', '5,000 messages/month', 'WhatsApp & Telegram', 'API Access', 'Priority Support'],
-            cta: 'Start Free Trial',
+            features: [...planFeatures('pro'), 'WhatsApp & Telegram', 'API Access', 'Priority Support'],
+            cta: 'Get started',
             popular: true
         },
         {
-            name: 'Enterprise',
-            price: 'Custom',
-            period: '',
+            name: 'Business',
+            price: '$199',
+            period: '/month',
             description: 'For large organizations',
-            features: ['Unlimited Agents', 'Unlimited Messages', 'All Channels', 'Dedicated Support', 'SLA Guarantee'],
-            cta: 'Contact Sales',
+            features: [...planFeatures('business'), 'All Channels', 'Dedicated Support', 'SLA Guarantee'],
+            cta: 'Get started',
             popular: false
         }
     ];
