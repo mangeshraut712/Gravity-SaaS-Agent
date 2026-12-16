@@ -37,6 +37,14 @@ describe('usage snapshot', () => {
         expect(await getUsageSnapshotForCurrentUser()).toBeNull();
     });
 
+    it('does not present a failed message count as an empty account', async () => {
+        auth.getUser.mockResolvedValue({ data: { user: { id: 'user-1' } }, error: null });
+        from.mockReturnValueOnce(query({ data: { id: 'user-1', subscription_tier: 'pro' } }))
+            .mockReturnValueOnce(query({ count: 1 }))
+            .mockReturnValueOnce(query({ error: { message: 'unavailable' } }));
+        expect(await getUsageSnapshotForCurrentUser()).toBeNull();
+    });
+
     it('counts agents and messages for the current month', async () => {
         auth.getUser.mockResolvedValue({ data: { user: { id: 'user-1' } }, error: null });
         from.mockImplementation((table: string) => {

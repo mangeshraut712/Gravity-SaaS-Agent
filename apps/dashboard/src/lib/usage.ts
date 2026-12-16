@@ -32,7 +32,7 @@ export async function getUsageSnapshotForCurrentUser(): Promise<UsageSnapshot | 
   const tier = (profile.subscription_tier as SubscriptionTier) ?? 'free';
   const limits = getPlanLimits(tier);
 
-  const [{ count: agentsCount }, { count: messagesCount }] = await Promise.all([
+  const [{ count: agentsCount, error: agentsError }, { count: messagesCount, error: messagesError }] = await Promise.all([
     supabaseClient
       .from('agents')
       .select('id', { count: 'exact', head: true })
@@ -43,6 +43,8 @@ export async function getUsageSnapshotForCurrentUser(): Promise<UsageSnapshot | 
       .eq('event_type', 'message_sent')
       .gte('created_at', currentMonthStart()),
   ]);
+
+  if (agentsError || messagesError) return null;
 
   return {
     tier,

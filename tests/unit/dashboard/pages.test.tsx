@@ -356,6 +356,9 @@ describe('dashboard pages and ui', () => {
 
         renderSignedIn(React.createElement(DashboardPage));
         expect(await screen.findByText(/Welcome back/)).toBeTruthy();
+        expect(await screen.findByText('1 / 5,000')).toBeTruthy();
+        expect(screen.getByText('1 / 5')).toBeTruthy();
+        expect(screen.queryByText('Revenue (MRR)')).toBeNull();
         cleanup();
 
         renderSignedIn(React.createElement(AgentsPage));
