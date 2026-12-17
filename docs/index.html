@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Gravity · Agent gateway</title>
+    <link rel="stylesheet" href="./site.css" />
+    <script defer src="./site.js"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <b>◉ &nbsp; Gravity</b
+        ><a href="https://github.com/mangeshraut712/Gravity-SaaS-Agent">Explore the platform ↗</a>
+      </header>
+      <section>
+        <div>
+          <small>GATEWAY SIMULATOR</small>
+          <h1>Follow a<br />message.</h1>
+          <p>
+            Choose an incoming channel and adjust one tenant’s request volume. See how many messages
+            reach the agent in a minute.
+          </p>
+          <nav aria-label="Channel">
+            <button>Web</button><button>Telegram</button><button>WhatsApp</button
+            ><button>API</button>
+          </nav>
+        </div>
+        <figure>
+          <svg
+            viewBox="0 0 510 420"
+            role="img"
+            aria-label="The selected channel orbits the central agent gateway"
+          >
+            <defs>
+              <radialGradient id="glow" cx="38%" cy="25%" r="75%">
+                <stop stop-color="#fff" />
+                <stop offset=".3" stop-color="#c2bcff" />
+                <stop offset=".68" stop-color="#7254cb" />
+                <stop offset="1" stop-color="#20193d" />
+              </radialGradient>
+            </defs>
+            <g fill="none" stroke="#8871bf" transform="translate(255 210) rotate(-26)">
+              <ellipse rx="245" ry="145" opacity="0.32" />
+              <ellipse rx="237" ry="139" opacity="0.34900000000000003" />
+              <ellipse rx="229" ry="133" opacity="0.378" />
+              <ellipse rx="221" ry="127" opacity="0.40700000000000003" />
+              <ellipse rx="213" ry="121" opacity="0.436" />
+              <ellipse rx="205" ry="115" opacity="0.465" />
+              <ellipse rx="197" ry="109" opacity="0.494" />
+              <ellipse rx="189" ry="103" opacity="0.523" />
+              <ellipse rx="181" ry="97" opacity="0.552" />
+              <ellipse rx="173" ry="91" opacity="0.581" />
+              <ellipse rx="165" ry="85" opacity="0.6100000000000001" />
+              <ellipse rx="157" ry="79" opacity="0.639" />
+              <ellipse rx="149" ry="73" opacity="0.668" />
+              <ellipse rx="141" ry="67" opacity="0.6970000000000001" />
+              <ellipse rx="133" ry="61" opacity="0.726" />
+            </g>
+            <circle cx="255" cy="210" r="94" fill="url(#glow)" />
+            <path d="M26 258Q20 375 255 276T480 80" stroke="#f6dd9d" stroke-width="2" fill="none" />
+            <g id="sat" fill="#fbda86">
+              <circle cx="27" cy="260" r="10" />
+              <circle cx="420" cy="157" r="8" />
+              <circle cx="253" cy="277" r="9" />
+              <circle cx="125" cy="317" r="10" />
+            </g>
+            <text id="channel" x="20" y="53" fill="#f7de99" font-size="23"></text>
+            <text
+              x="255"
+              y="214"
+              fill="#17152a"
+              font-size="18"
+              text-anchor="middle"
+              font-weight="bold"
+            >
+              Gateway
+            </text>
+          </svg>
+        </figure>
+      </section>
+      <article>
+        <label
+          >Plan<select>
+            <option value="10">Free · 10/min</option>
+            <option value="100">Pro · 100/min</option>
+            <option value="1000">Business · 1,000/min</option>
+          </select></label
+        ><label
+          >Requests per minute &nbsp; <output></output
+          ><input type="range" min="0" max="1200" value="125"
+        /></label>
+        <div aria-live="polite">
+          <strong id="pass"></strong>
+          <p id="blocked"></p>
+        </div>
+      </article>
+      <footer>
+        Illustrative one-minute window · No messages sent<a
+          href="https://github.com/mangeshraut712/Gravity-SaaS-Agent/tree/main/apps/gateway"
+          >Gateway source ↗</a
+        >
+      </footer>
+    </main>
+  </body>
+</html>
