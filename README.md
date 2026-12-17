@@ -1,25 +1,29 @@
 <div align="center">
   
-# ⚡ Gravity AI Agent Platform
+# Gravity · AI Agent Platform
 
-[Open Gravity](https://mangeshraut712.github.io/Gravity-SaaS-Agent/)
-
-**Production-ready multi-tenant SaaS platform for deploying AI agents across multiple channels**
+Route messages from web chat, WhatsApp and Telegram through a shared gateway.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Next.js](https://img.shields.io/badge/Next.js-16.4-black)](https://nextjs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.0-blue)](https://www.typescriptlang.org/)
 [![CI/CD](https://github.com/mangeshraut712/Gravity-SaaS-Agent/actions/workflows/ci.yml/badge.svg)](https://github.com/mangeshraut712/Gravity-SaaS-Agent/actions)
 
-[Features](#-features) • [Quick Start](#-quick-start) • [Documentation](#-documentation) • [Architecture](#-architecture) • [Contributing](#-contributing)
+[Features](#-features) • [Quick Start](#-quick-start) • [Documentation](#-documentation) • [Architecture](#architecture) • [Contributing](#-contributing)
 
 </div>
 
 ---
 
+[Simulate a request window](https://mangeshraut712.github.io/Gravity-SaaS-Agent/)
+
+Change the channel and request volume to compare plan limits. The browser simulator makes no model calls and sends no messages.
+
+[Gateway](apps/gateway) · [Dashboard](apps/dashboard) · [Deployment](docs/DEPLOYMENT.md) · [All guides](docs/README.md)
+
 ## 📖 Overview
 
-Gravity is a **production-ready, multi-tenant AI agent SaaS platform** that enables businesses to deploy branded AI agents across web chat, WhatsApp, Telegram, and custom API channels. Built with Next.js 16, Express, and Supabase, it provides everything you need to launch and scale an AI agent business.
+Gravity is a multi-tenant agent platform that enables businesses to deploy branded AI agents across web chat, WhatsApp, Telegram, and custom API channels. Built with Next.js 16, Express, and Supabase, it provides everything you need to launch and scale an AI agent business.
 
 ### 🎯 Perfect For
 
@@ -130,7 +134,7 @@ The dashboard features a **modern 2026-style design** with:
 
 ---
 
-## 🏗️ Architecture
+## Architecture
 
 ```
 ┌──────────────────────────────────────────────────────────────┐
@@ -643,7 +647,7 @@ Future work includes live voice support, enterprise SSO and comparative agent ev
 
 **Built with ❤️ by the Gravity Team**
 
-[⬆ Back to Top](#-gravity-ai-agent-platform)
+[⬆ Back to Top](#gravity--ai-agent-platform)
 
 </div>
 
