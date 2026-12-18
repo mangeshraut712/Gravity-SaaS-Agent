@@ -21,7 +21,7 @@ We are committed to providing a welcoming and inspiring community for all. Pleas
 
 ### Prerequisites
 
-- Node.js 18+ and npm
+- Node.js 24 and npm
 - Git
 - A Supabase account (free tier works)
 - Anthropic API key for testing

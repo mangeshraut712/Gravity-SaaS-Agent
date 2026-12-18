@@ -17,7 +17,7 @@ This guide covers various deployment options for the Gravity AI Agent Platform.
 
 ### Vercel (Recommended for Dashboard)
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/YOUR_USERNAME/Gravity-SaaS-Agent)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/mangeshraut712/Gravity-SaaS-Agent)
 
 ### Railway (Recommended for Gateway)
 
@@ -62,7 +62,7 @@ See `.env.example` for all available options.
 ### Dashboard Deployment
 
 1. **Connect GitHub Repository**
-   - Go to [Vercel Dashboard](https://vercel.com/dashboard)
+   - Go to [Vercel Dashboard](https://vercel.com/)
    - Click "Import Project"
    - Select your GitHub repository
 
@@ -131,7 +131,7 @@ See `.env.example` for all available options.
 
 1. **Clone and Configure**
    ```bash
-   git clone https://github.com/YOUR_USERNAME/Gravity-SaaS-Agent.git
+   git clone https://github.com/mangeshraut712/Gravity-SaaS-Agent.git
    cd Gravity-SaaS-Agent
    cp .env.example .env
    # Edit .env with your values
@@ -380,10 +380,10 @@ www.your-domain.com     → your-domain.com
 
 ### Getting Help
 
-- GitHub Issues: [github.com/YOUR_USERNAME/Gravity-SaaS-Agent/issues](https://github.com/YOUR_USERNAME/Gravity-SaaS-Agent/issues)
+- GitHub Issues: [github.com/mangeshraut712/Gravity-SaaS-Agent/issues](https://github.com/mangeshraut712/Gravity-SaaS-Agent/issues)
 - Discord Community: [your-discord-link]
 - Email Support: support@gravity.ai
 
 ---
 
-Need help with deployment? [Open an issue](https://github.com/YOUR_USERNAME/Gravity-SaaS-Agent/issues/new) or reach out to our team!
+Need help with deployment? [Open an issue](https://github.com/mangeshraut712/Gravity-SaaS-Agent/issues/new) or reach out to our team!

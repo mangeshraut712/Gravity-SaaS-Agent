@@ -613,7 +613,6 @@ Built with amazing open-source technologies:
 ## 📞 Support & Community
 
 - **GitHub Issues:** [Report bugs or request features](https://github.com/mangeshraut712/Gravity-SaaS-Agent/issues)
-- **Discussions:** [Ask questions & share ideas](https://github.com/mangeshraut712/Gravity-SaaS-Agent/discussions)
 - **Email:** dev@gravity.ai
 - **Twitter:** [@GravityAI](https://twitter.com/gravityai)
 

@@ -455,7 +455,6 @@ These improvements build upon:
 ## 📞 Questions or Feedback?
 
 - **Issues:** [GitHub Issues](https://github.com/mangeshraut712/Gravity-SaaS-Agent/issues)
-- **Discussions:** [GitHub Discussions](https://github.com/mangeshraut712/Gravity-SaaS-Agent/discussions)
 - **Email:** dev@gravity.ai
 
 ---
