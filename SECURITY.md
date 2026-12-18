@@ -98,3 +98,11 @@ We recognize security researchers who have helped improve Gravity's security:
 ---
 
 Thank you for helping keep Gravity and our users safe!
+
+## Security review guidelines
+
+- Check tenant isolation in database policies as well as application queries.
+- Check that changes preserve access controls and keep each user's data isolated. For permission changes, look for tests covering both allowed and denied requests.
+- Check how new inputs reach file operations, queries, rendered output, and external services. Use the project's validation and safe handling patterns.
+- Keep credentials and personal data out of logs, examples, fixtures, and build artifacts. Review changes to dependencies and CI permissions for unnecessary access.
+- Use synthetic data for verification. If a finding involves sensitive information, describe the impact privately through the project's reporting process and omit confidential details from public comments.
