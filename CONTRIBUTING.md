@@ -329,3 +329,7 @@ async function fetchUserProfile(
 - Email: dev@gravity.ai
 
 Thank you for contributing to Gravity! 🚀
+
+## Documentation map
+
+See [REPOSITORY_GUIDE.md](REPOSITORY_GUIDE.md) for project references and documentation maintenance rules.

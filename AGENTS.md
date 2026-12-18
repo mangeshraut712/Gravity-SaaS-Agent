@@ -36,3 +36,7 @@ npm run docker:up          # full stack via docker-compose
 
 - `README.md` → Architecture section for the request path (channel adapter → gateway → skills/MCP → model).
 - `SECURITY.md` for disclosure and hardening notes.
+
+## Repository documentation
+
+See [REPOSITORY_GUIDE.md](REPOSITORY_GUIDE.md) for the documentation map and shared maintenance rules. Keep the project-specific instructions above in force.
