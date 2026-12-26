@@ -86,10 +86,12 @@
             <option value="100">Pro · 100/min</option>
             <option value="1000">Business · 1,000/min</option>
           </select></label
-        ><label
-          >Requests per minute &nbsp; <output></output
-          ><input type="range" min="0" max="1200" value="125"
-        /></label>
+        >
+        <div>
+          <label for="request-volume">Requests per minute</label>
+          <output for="request-volume"></output>
+          <input id="request-volume" type="range" min="0" max="1200" value="125" />
+        </div>
         <div aria-live="polite">
           <strong id="pass"></strong>
           <p id="blocked"></p>
