@@ -314,6 +314,22 @@ describe('dashboard pages and ui', () => {
         expect(toggle.getAttribute('aria-expanded')).toBe('false');
     });
 
+    it('keeps Escape available after clicking blank space inside the open header', () => {
+        render(React.createElement(HomePage));
+        const toggle = screen.getByRole('button', { name: 'Navigation menu' });
+        fireEvent.click(toggle);
+        fireEvent.pointerDown(toggle.closest('header')!);
+        toggle.blur();
+        expect(document.activeElement).toBe(document.body);
+        expect(toggle.getAttribute('aria-expanded')).toBe('true');
+        fireEvent.keyDown(document.body, { key: 'Escape' });
+        expect(toggle.getAttribute('aria-expanded')).toBe('false');
+        expect(document.activeElement).toBe(toggle);
+        toggle.blur();
+        fireEvent.keyDown(document.body, { key: 'Escape' });
+        expect(document.activeElement).toBe(document.body);
+    });
+
     it('moves focus to the matching desktop link when mobile links become hidden', () => {
         const layout = new EventTarget();
         const media = vi.spyOn(window, 'matchMedia').mockReturnValue(

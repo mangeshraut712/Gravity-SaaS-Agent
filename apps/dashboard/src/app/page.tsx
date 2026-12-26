@@ -30,6 +30,12 @@ function Navbar() {
         if (!mobileMenuOpen) return;
         const desktop = window.matchMedia('(min-width: 48rem)');
         const close = () => setMobileMenuOpen(false);
+        // Clicking header padding can leave focus on the document body.
+        const handleEscape = (event: KeyboardEvent) => {
+            if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return;
+            close();
+            toggle.current?.focus({ preventScroll: true });
+        };
         const dismissOutside = (event: Event) => {
             if (!header.current?.contains(event.target as Node)) close();
         };
@@ -54,12 +60,14 @@ function Navbar() {
         document.addEventListener('focusin', trackFocus);
         document.addEventListener('focusout', trackBlur);
         document.addEventListener('pointerdown', dismissOutside);
+        document.addEventListener('keydown', handleEscape);
         document.addEventListener('focusin', dismissOutside);
         return () => {
             desktop.removeEventListener('change', changeLayout);
             document.removeEventListener('focusin', trackFocus);
             document.removeEventListener('focusout', trackBlur);
             document.removeEventListener('pointerdown', dismissOutside);
+            document.removeEventListener('keydown', handleEscape);
             document.removeEventListener('focusin', dismissOutside);
         };
     }, [mobileMenuOpen]);
@@ -73,12 +81,6 @@ function Navbar() {
     return (
         <header
             ref={header}
-            onKeyDown={(event) => {
-                if (mobileMenuOpen && event.key === 'Escape') {
-                    setMobileMenuOpen(false);
-                    toggle.current?.focus({ preventScroll: true });
-                }
-            }}
             className={`flex max-h-dvh flex-col fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${scrolled
                 ? 'bg-white/95 backdrop-blur-md border-b border-gray-200 py-4'
                 : 'bg-white py-6'
