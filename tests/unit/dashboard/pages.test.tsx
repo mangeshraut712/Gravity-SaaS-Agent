@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 import React from 'react';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const USER = { id: 'user-1', email: 'dev@gravity.ai' };
@@ -312,6 +312,29 @@ describe('dashboard pages and ui', () => {
         fireEvent.click(toggle);
         fireEvent.focusIn(document.body);
         expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it('moves focus to the matching desktop link when mobile links become hidden', () => {
+        const layout = new EventTarget();
+        const media = vi.spyOn(window, 'matchMedia').mockReturnValue(
+            Object.assign(layout, { matches: true }) as MediaQueryList,
+        );
+        try {
+            render(React.createElement(HomePage));
+            const toggle = screen.getByRole('button', { name: 'Navigation menu' });
+            const desktop = document.querySelector('header nav a[href="#pricing"]')!;
+            Object.defineProperty(desktop, 'getClientRects', { value: () => [new DOMRect()] });
+            fireEvent.click(toggle);
+            const menu = screen.getByRole('navigation', { name: 'Mobile navigation' });
+            const mobile = menu.querySelector<HTMLAnchorElement>('a[href="#pricing"]')!;
+            mobile.focus();
+            mobile.blur();
+            act(() => { layout.dispatchEvent(new Event('change')); });
+            expect(document.activeElement).toBe(desktop);
+            expect(toggle.getAttribute('aria-expanded')).toBe('false');
+        } finally {
+            media.mockRestore();
+        }
     });
 
     it('renders the marketing site, auth screens, and contact form', async () => {

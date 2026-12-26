@@ -33,11 +33,32 @@ function Navbar() {
         const dismissOutside = (event: Event) => {
             if (!header.current?.contains(event.target as Node)) close();
         };
-        desktop.addEventListener('change', close);
+        // Layout can blur a hidden link before the media query notifies us.
+        let focused = document.activeElement;
+        const trackFocus = () => { focused = document.activeElement; };
+        const trackBlur = (event: FocusEvent) => {
+            if (event.relatedTarget || focused?.getClientRects().length) focused = null;
+        };
+        const changeLayout = () => {
+            close();
+            if (!desktop.matches || !focused || !header.current?.contains(focused)) return;
+            if (document.activeElement !== focused && document.activeElement !== document.body) return;
+            const href = focused instanceof HTMLAnchorElement ? focused.href : null;
+            if (!href && focused !== toggle.current) return;
+            const links = Array.from(header.current.querySelectorAll<HTMLAnchorElement>('a'));
+            const target = links.find(link => link.getClientRects().length &&
+                (href ? link.href === href : link.hash === '#features'));
+            if (target && target !== focused) target.focus({ preventScroll: true });
+        };
+        desktop.addEventListener('change', changeLayout);
+        document.addEventListener('focusin', trackFocus);
+        document.addEventListener('focusout', trackBlur);
         document.addEventListener('pointerdown', dismissOutside);
         document.addEventListener('focusin', dismissOutside);
         return () => {
-            desktop.removeEventListener('change', close);
+            desktop.removeEventListener('change', changeLayout);
+            document.removeEventListener('focusin', trackFocus);
+            document.removeEventListener('focusout', trackBlur);
             document.removeEventListener('pointerdown', dismissOutside);
             document.removeEventListener('focusin', dismissOutside);
         };
