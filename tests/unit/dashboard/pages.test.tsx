@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 import React from 'react';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const USER = { id: 'user-1', email: 'dev@gravity.ai' };
@@ -295,6 +295,62 @@ describe('dashboard pages and ui', () => {
         Object.assign(navigator, {
             clipboard: { writeText: vi.fn(async () => undefined) },
         });
+    });
+
+    it('names the landing menu, dismisses it with Escape and closes it on focus exit', () => {
+        render(React.createElement(HomePage));
+        const toggle = screen.getByRole('button', { name: 'Navigation menu' });
+        expect(toggle.getAttribute('aria-expanded')).toBe('false');
+        fireEvent.click(toggle);
+        expect(toggle.getAttribute('aria-expanded')).toBe('true');
+        const menu = screen.getByRole('navigation', { name: 'Mobile navigation' });
+        const first = menu.querySelector('a')!;
+        first.focus();
+        fireEvent.keyDown(first, { key: 'Escape' });
+        expect(screen.queryByRole('navigation', { name: 'Mobile navigation' })).toBeNull();
+        expect(document.activeElement).toBe(toggle);
+        fireEvent.click(toggle);
+        fireEvent.focusIn(document.body);
+        expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it('keeps Escape available after clicking blank space inside the open header', () => {
+        render(React.createElement(HomePage));
+        const toggle = screen.getByRole('button', { name: 'Navigation menu' });
+        fireEvent.click(toggle);
+        fireEvent.pointerDown(toggle.closest('header')!);
+        toggle.blur();
+        expect(document.activeElement).toBe(document.body);
+        expect(toggle.getAttribute('aria-expanded')).toBe('true');
+        fireEvent.keyDown(document.body, { key: 'Escape' });
+        expect(toggle.getAttribute('aria-expanded')).toBe('false');
+        expect(document.activeElement).toBe(toggle);
+        toggle.blur();
+        fireEvent.keyDown(document.body, { key: 'Escape' });
+        expect(document.activeElement).toBe(document.body);
+    });
+
+    it('moves focus to the matching desktop link when mobile links become hidden', () => {
+        const layout = new EventTarget();
+        const media = vi.spyOn(window, 'matchMedia').mockReturnValue(
+            Object.assign(layout, { matches: true }) as MediaQueryList,
+        );
+        try {
+            render(React.createElement(HomePage));
+            const toggle = screen.getByRole('button', { name: 'Navigation menu' });
+            const desktop = document.querySelector('header nav a[href="#pricing"]')!;
+            Object.defineProperty(desktop, 'getClientRects', { value: () => [new DOMRect()] });
+            fireEvent.click(toggle);
+            const menu = screen.getByRole('navigation', { name: 'Mobile navigation' });
+            const mobile = menu.querySelector<HTMLAnchorElement>('a[href="#pricing"]')!;
+            mobile.focus();
+            mobile.blur();
+            act(() => { layout.dispatchEvent(new Event('change')); });
+            expect(document.activeElement).toBe(desktop);
+            expect(toggle.getAttribute('aria-expanded')).toBe('false');
+        } finally {
+            media.mockRestore();
+        }
     });
 
     it('renders the marketing site, auth screens, and contact form', async () => {
