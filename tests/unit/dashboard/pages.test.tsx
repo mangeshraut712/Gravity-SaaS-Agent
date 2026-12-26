@@ -297,6 +297,23 @@ describe('dashboard pages and ui', () => {
         });
     });
 
+    it('names the landing menu, dismisses it with Escape and closes it on focus exit', () => {
+        render(React.createElement(HomePage));
+        const toggle = screen.getByRole('button', { name: 'Navigation menu' });
+        expect(toggle.getAttribute('aria-expanded')).toBe('false');
+        fireEvent.click(toggle);
+        expect(toggle.getAttribute('aria-expanded')).toBe('true');
+        const menu = screen.getByRole('navigation', { name: 'Mobile navigation' });
+        const first = menu.querySelector('a')!;
+        first.focus();
+        fireEvent.keyDown(first, { key: 'Escape' });
+        expect(screen.queryByRole('navigation', { name: 'Mobile navigation' })).toBeNull();
+        expect(document.activeElement).toBe(toggle);
+        fireEvent.click(toggle);
+        fireEvent.focusIn(document.body);
+        expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    });
+
     it('renders the marketing site, auth screens, and contact form', async () => {
         render(React.createElement(HomePage));
         expect(screen.getAllByText('Gravity').length).toBeGreaterThan(0);
