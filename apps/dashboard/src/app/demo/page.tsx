@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { getPlanLimits, type SubscriptionTier } from "@/lib/billingPlans";
 
 const examples = [
@@ -15,6 +15,15 @@ export default function Demo() {
   const initial = { count: 0, handoffs: 0, turns: [] as number[] };
   const [{ count, handoffs, turns }, setSession] = useState(initial);
   const limit = getPlanLimits(tier).maxMessagesPerMonth;
+  const chat = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    // Replies are inserted above the questions, pushing keyboard focus down.
+    const focused = document.activeElement;
+    if (count && focused instanceof HTMLButtonElement && chat.current?.contains(focused)) {
+      focused.scrollIntoView({ block: "nearest", behavior: "instant" });
+    }
+  }, [count]);
+
   function ask(index: number) {
     setSession(previous => previous.count >= limit ? previous : {
       count: previous.count + 1,
@@ -32,7 +41,7 @@ export default function Demo() {
           <p>Choose a question to see a scripted reply. This session uses sample data and resets on reload.</p>
         </header>
         <div className="grid gap-6 md:grid-cols-3">
-          <section className="space-y-4 rounded-3xl border bg-white p-6 md:col-span-2">
+          <section ref={chat} className="space-y-4 rounded-3xl border bg-white p-6 md:col-span-2">
             <h2 className="text-xl font-semibold">Customer chat</h2>
             <div role="log" aria-label="Conversation" className="space-y-3">
               {turns.map((index, i) => (

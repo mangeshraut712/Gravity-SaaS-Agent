@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen } from '@testing-library/react';
-import { expect, it } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, expect, it, vi } from 'vitest';
 import Demo from '../../../apps/dashboard/src/app/demo/page';
 
+afterEach(cleanup);
 it('counts handoffs, compares plans without losing usage and resets the sample workspace', () => {
     render(<Demo />);
     fireEvent.click(screen.getByRole('button', { name: /talk to a person/ }));
@@ -20,4 +21,19 @@ it('counts handoffs, compares plans without losing usage and resets the sample w
     fireEvent.click(screen.getByText('Reset demo'));
     expect(screen.getByRole('status').textContent).toContain('0 / 100');
     expect(screen.getByRole('log').textContent).toBe('');
+});
+
+it('reveals the focused question after the log grows without moving a different focus', () => {
+    render(<Demo />);
+    const question = screen.getByRole('button', { name: /talk to a person/ });
+    const scroll = vi.fn();
+    question.scrollIntoView = scroll;
+    question.focus();
+    fireEvent.click(question);
+    expect(scroll).toHaveBeenCalledWith({ block: 'nearest', behavior: 'instant' });
+    const plans = screen.getByRole('combobox');
+    plans.focus();
+    fireEvent.click(question);
+    expect(document.activeElement).toBe(plans);
+    expect(scroll).toHaveBeenCalledTimes(1);
 });
