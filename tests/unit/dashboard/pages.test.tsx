@@ -327,14 +327,46 @@ describe('dashboard pages and ui', () => {
         fireEvent.submit(screen.getByRole('button', { name: /send reset link/i }).closest('form')!);
         expect(await screen.findByText('Check your inbox')).toBeTruthy();
         cleanup();
+    });
 
-        vi.useFakeTimers();
-        render(React.createElement(ContactPage));
-        fireEvent.change(screen.getByPlaceholderText('John Doe'), { target: { value: 'Ada' } });
-        fireEvent.submit(screen.getByRole('button', { name: /send message/i }).closest('form')!);
-        await vi.advanceTimersByTimeAsync(1500);
-        vi.useRealTimers();
-        cleanup();
+    it('keeps contact edits when an earlier copy settles and supports retry', async () => {
+        const original = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+        let finish!: () => void;
+        const writeText = vi.fn()
+            .mockImplementationOnce(() => new Promise<void>(resolve => { finish = resolve; }))
+            .mockRejectedValueOnce(new Error('Denied'))
+            .mockResolvedValueOnce(undefined);
+        Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+        try {
+            render(React.createElement(ContactPage));
+            const change = (label: string, value: string) =>
+                fireEvent.change(screen.getByLabelText(label), { target: { value } });
+            change('Name', 'Ada');
+            change('Email', 'ada@example.test');
+            change('Subject', 'Question');
+            change('Message', 'Original');
+            const button = screen.getByRole('button', { name: /copy draft/i });
+            fireEvent.click(button);
+            fireEvent.click(button);
+            expect(writeText).toHaveBeenCalledTimes(1);
+            expect(writeText).toHaveBeenCalledWith('Subject: Question\nFrom: Ada <ada@example.test>\n\nOriginal');
+            change('Message', 'Edited');
+            finish();
+            await waitFor(() => expect(button.getAttribute('aria-disabled')).toBe('false'));
+            expect(screen.getByRole('status').textContent).toBe('');
+            fireEvent.click(button);
+            await screen.findByText(/manually/i);
+            expect(screen.getByDisplayValue('Edited')).toBeTruthy();
+            fireEvent.click(button);
+            await screen.findByText(/draft copied/i);
+            expect(writeText).toHaveBeenLastCalledWith(expect.stringContaining('Edited'));
+            change('Subject', 'Follow-up');
+            expect(screen.getByRole('status').textContent).toBe('');
+        } finally {
+            cleanup();
+            if (original) Object.defineProperty(navigator, 'clipboard', original);
+            else Reflect.deleteProperty(navigator, 'clipboard');
+        }
     });
 
     it('renders signed-in app pages and exercises agent actions', async () => {
