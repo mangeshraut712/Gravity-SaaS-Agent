@@ -8,7 +8,7 @@ import {
     Bot, MessageSquare, Zap, Shield, Globe, TrendingUp,
     Play, Star, BarChart3, Layers
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 
 // ============================================
 // NAVBAR COMPONENT
@@ -23,6 +23,55 @@ function Navbar() {
         return () => window.removeEventListener('scroll', handleScroll);
     }, []);
 
+    const toggle = React.useRef<HTMLButtonElement>(null);
+    const header = React.useRef<HTMLElement>(null);
+
+    useEffect(() => {
+        if (!mobileMenuOpen) return;
+        const desktop = window.matchMedia('(min-width: 48rem)');
+        const close = () => setMobileMenuOpen(false);
+        // Clicking header padding can leave focus on the document body.
+        const handleEscape = (event: KeyboardEvent) => {
+            if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return;
+            close();
+            toggle.current?.focus({ preventScroll: true });
+        };
+        const dismissOutside = (event: Event) => {
+            if (!header.current?.contains(event.target as Node)) close();
+        };
+        // Layout can blur a hidden link before the media query notifies us.
+        let focused = document.activeElement;
+        const trackFocus = () => { focused = document.activeElement; };
+        const trackBlur = (event: FocusEvent) => {
+            if (event.relatedTarget || focused?.getClientRects().length) focused = null;
+        };
+        const changeLayout = () => {
+            close();
+            if (!desktop.matches || !focused || !header.current?.contains(focused)) return;
+            if (document.activeElement !== focused && document.activeElement !== document.body) return;
+            const href = focused instanceof HTMLAnchorElement ? focused.href : null;
+            if (!href && focused !== toggle.current) return;
+            const links = Array.from(header.current.querySelectorAll<HTMLAnchorElement>('a'));
+            const target = links.find(link => link.getClientRects().length &&
+                (href ? link.href === href : link.hash === '#features'));
+            if (target && target !== focused) target.focus({ preventScroll: true });
+        };
+        desktop.addEventListener('change', changeLayout);
+        document.addEventListener('focusin', trackFocus);
+        document.addEventListener('focusout', trackBlur);
+        document.addEventListener('pointerdown', dismissOutside);
+        document.addEventListener('keydown', handleEscape);
+        document.addEventListener('focusin', dismissOutside);
+        return () => {
+            desktop.removeEventListener('change', changeLayout);
+            document.removeEventListener('focusin', trackFocus);
+            document.removeEventListener('focusout', trackBlur);
+            document.removeEventListener('pointerdown', dismissOutside);
+            document.removeEventListener('keydown', handleEscape);
+            document.removeEventListener('focusin', dismissOutside);
+        };
+    }, [mobileMenuOpen]);
+
     const navLinks = [
         { name: 'Features', href: '#features' },
         { name: 'How It Works', href: '#how-it-works' },
@@ -30,11 +79,13 @@ function Navbar() {
     ];
 
     return (
-        <header className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${scrolled
+        <header
+            ref={header}
+            className={`flex max-h-dvh flex-col fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${scrolled
                 ? 'bg-white/95 backdrop-blur-md border-b border-gray-200 py-4'
                 : 'bg-white py-6'
             }`}>
-            <div className="max-w-7xl mx-auto px-6 flex items-center justify-between">
+            <div className="w-full shrink-0 max-w-7xl mx-auto px-6 flex items-center justify-between">
                 {/* Logo */}
                 <Link href="/" className="flex items-center gap-3 group">
                     <div className="h-11 w-11 rounded-2xl bg-linear-to-br from-violet-600 to-indigo-600 flex items-center justify-center shadow-lg shadow-violet-500/20 group-hover:scale-105 transition-transform">
@@ -77,7 +128,14 @@ function Navbar() {
 
                 {/* Mobile Menu Toggle */}
                 <button
-                    onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                    ref={toggle}
+                    type="button"
+                    aria-label="Navigation menu"
+                    aria-expanded={mobileMenuOpen}
+                    onClick={(event) => {
+                        event.currentTarget.focus({ preventScroll: true });
+                        setMobileMenuOpen(!mobileMenuOpen);
+                    }}
                     className="md:hidden p-2 text-black"
                 >
                     {mobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
@@ -85,35 +143,32 @@ function Navbar() {
             </div>
 
             {/* Mobile Menu */}
-            <AnimatePresence>
-                {mobileMenuOpen && (
-                    <motion.div
-                        initial={{ opacity: 0, height: 0 }}
-                        animate={{ opacity: 1, height: 'auto' }}
-                        exit={{ opacity: 0, height: 0 }}
-                        className="md:hidden bg-white border-t border-gray-200"
-                    >
-                        <nav className="p-6 space-y-4">
-                            {navLinks.map((link) => (
-                                <a
-                                    key={link.name}
-                                    href={link.href}
-                                    className="block text-lg font-medium text-gray-700 hover:text-black"
-                                    onClick={() => setMobileMenuOpen(false)}
-                                >
-                                    {link.name}
-                                </a>
-                            ))}
-                            <div className="pt-4 space-y-3 border-t border-gray-200">
-                                <Link href="/login" className="block text-center py-3 text-gray-700">Sign In</Link>
-                                <Link href="/signup" className="block text-center py-3 rounded-xl bg-black text-white font-bold">
-                                    Get Started Free
-                                </Link>
-                            </div>
-                        </nav>
-                    </motion.div>
-                )}
-            </AnimatePresence>
+            {mobileMenuOpen && (
+                <motion.div
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: 'auto' }}
+                    className="md:hidden min-h-0 overflow-y-auto overscroll-contain bg-white border-t border-gray-200"
+                >
+                    <nav aria-label="Mobile navigation" className="p-6 space-y-4">
+                        {navLinks.map((link) => (
+                            <a
+                                key={link.name}
+                                href={link.href}
+                                className="block text-lg font-medium text-gray-700 hover:text-black"
+                                onClick={() => setMobileMenuOpen(false)}
+                            >
+                                {link.name}
+                            </a>
+                        ))}
+                        <div className="pt-4 space-y-3 border-t border-gray-200">
+                            <Link href="/login" className="block text-center py-3 text-gray-700">Sign In</Link>
+                            <Link href="/signup" className="block text-center py-3 rounded-xl bg-black text-white font-bold">
+                                Get Started Free
+                            </Link>
+                        </div>
+                    </nav>
+                </motion.div>
+            )}
         </header>
     );
 }
