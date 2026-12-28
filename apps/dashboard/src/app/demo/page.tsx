@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { getPlanLimits, type SubscriptionTier } from "@/lib/billingPlans";
 
 const examples = [
@@ -15,7 +15,29 @@ export default function Demo() {
   const initial = { count: 0, handoffs: 0, turns: [] as number[] };
   const [{ count, handoffs, turns }, setSession] = useState(initial);
   const limit = getPlanLimits(tier).maxMessagesPerMonth;
-  function ask(index: number) {
+  const usage = useRef<HTMLParagraphElement>(null);
+  const pendingQuestion = useRef<HTMLButtonElement | null>(null);
+  const chat = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    // Replies are inserted above the questions, pushing keyboard focus down.
+    const active = document.activeElement;
+    const previous = pendingQuestion.current;
+    pendingQuestion.current = null;
+    // Only recover a question that lost focus while becoming disabled.
+    const focused = active === document.body && previous?.disabled ? previous : active;
+    if (count && focused instanceof HTMLButtonElement && chat.current?.contains(focused)) {
+      // At the limit every question becomes disabled and loses keyboard focus.
+      if (focused.disabled) {
+        usage.current?.focus({ preventScroll: true });
+        usage.current?.scrollIntoView({ block: "nearest", behavior: "instant" });
+        return;
+      }
+      focused.scrollIntoView({ block: "nearest", behavior: "instant" });
+    }
+  }, [count]);
+
+  function ask(index: number, question: HTMLButtonElement) {
+    pendingQuestion.current = document.activeElement === question ? question : null;
     setSession(previous => previous.count >= limit ? previous : {
       count: previous.count + 1,
       handoffs: previous.handoffs + Number(index === 2),
@@ -32,7 +54,7 @@ export default function Demo() {
           <p>Choose a question to see a scripted reply. This session uses sample data and resets on reload.</p>
         </header>
         <div className="grid gap-6 md:grid-cols-3">
-          <section className="space-y-4 rounded-3xl border bg-white p-6 md:col-span-2">
+          <section ref={chat} className="space-y-4 rounded-3xl border bg-white p-6 md:col-span-2">
             <h2 className="text-xl font-semibold">Customer chat</h2>
             <div role="log" aria-label="Conversation" className="space-y-3">
               {turns.map((index, i) => (
@@ -45,7 +67,7 @@ export default function Demo() {
             {count > 3 && <p>Showing the last three questions.</p>}
             {examples.map(([question], i) => (
               <button className="block rounded-xl border px-4 py-2 text-left hover:bg-violet-50 disabled:opacity-50" key={question}
-                disabled={count >= limit} onClick={() => ask(i)}>{question}</button>
+                disabled={count >= limit} onClick={event => ask(i, event.currentTarget)}>{question}</button>
             ))}
           </section>
           <aside className="space-y-4 rounded-3xl border bg-white p-6">
@@ -55,7 +77,7 @@ export default function Demo() {
                 <option value="free">Free</option><option value="pro">Pro</option><option value="business">Business</option>
               </select>
             </label>
-            <p role="status">{count} / {limit.toLocaleString("en-US")} monthly messages{count >= limit && " · Limit reached"}</p>
+            <p ref={usage} tabIndex={-1} role="status">{count} / {limit.toLocaleString("en-US")} monthly messages{count >= limit && " · Limit reached"}</p>
             <progress className="w-full accent-violet-700" aria-label="Monthly messages" value={count} max={limit} />
             <p>Handoff requests: {handoffs}</p>
             <button className="underline" onClick={() => { setSession(initial); setTier("free"); }}>Reset demo</button>
