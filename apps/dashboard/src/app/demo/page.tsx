@@ -16,10 +16,15 @@ export default function Demo() {
   const [{ count, handoffs, turns }, setSession] = useState(initial);
   const limit = getPlanLimits(tier).maxMessagesPerMonth;
   const usage = useRef<HTMLParagraphElement>(null);
+  const pendingQuestion = useRef<HTMLButtonElement | null>(null);
   const chat = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     // Replies are inserted above the questions, pushing keyboard focus down.
-    const focused = document.activeElement;
+    const active = document.activeElement;
+    const previous = pendingQuestion.current;
+    pendingQuestion.current = null;
+    // Only recover a question that lost focus while becoming disabled.
+    const focused = active === document.body && previous?.disabled ? previous : active;
     if (count && focused instanceof HTMLButtonElement && chat.current?.contains(focused)) {
       // At the limit every question becomes disabled and loses keyboard focus.
       if (focused.disabled) {
@@ -31,7 +36,8 @@ export default function Demo() {
     }
   }, [count]);
 
-  function ask(index: number) {
+  function ask(index: number, question: HTMLButtonElement) {
+    pendingQuestion.current = document.activeElement === question ? question : null;
     setSession(previous => previous.count >= limit ? previous : {
       count: previous.count + 1,
       handoffs: previous.handoffs + Number(index === 2),
@@ -61,7 +67,7 @@ export default function Demo() {
             {count > 3 && <p>Showing the last three questions.</p>}
             {examples.map(([question], i) => (
               <button className="block rounded-xl border px-4 py-2 text-left hover:bg-violet-50 disabled:opacity-50" key={question}
-                disabled={count >= limit} onClick={() => ask(i)}>{question}</button>
+                disabled={count >= limit} onClick={event => ask(i, event.currentTarget)}>{question}</button>
             ))}
           </section>
           <aside className="space-y-4 rounded-3xl border bg-white p-6">

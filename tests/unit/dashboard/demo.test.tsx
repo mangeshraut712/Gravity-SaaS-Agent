@@ -53,3 +53,23 @@ it('moves keyboard focus to the usage status when the final question becomes dis
     expect(document.activeElement).toBe(screen.getByRole('status'));
     expect(screen.getByRole('status').textContent).toContain('Limit reached');
 });
+
+it('restores focus when disabling the last question blurs it before layout', () => {
+    render(<Demo />);
+    const question = screen.getByRole('button', { name: /talk to a person/ });
+    question.scrollIntoView = vi.fn();
+    const status = screen.getByRole('status');
+    status.scrollIntoView = vi.fn();
+    question.focus();
+    for (let i = 0; i < 99; i++) fireEvent.click(question);
+
+    // Simulate synchronous focus loss, which jsdom does not model for disabled buttons.
+    const setAttribute = question.setAttribute.bind(question);
+    vi.spyOn(question, 'setAttribute').mockImplementation((name, value) => {
+        if (name === 'disabled') question.blur();
+        setAttribute(name, value);
+    });
+    fireEvent.click(question);
+    expect(document.activeElement).toBe(status);
+    expect(status.scrollIntoView).toHaveBeenCalledTimes(1);
+});
