@@ -1,20 +1,28 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowLeft, Mail, Send, Sparkles, MessageSquare, Github, Twitter } from 'lucide-react';
+import { ArrowLeft, Mail, Copy, Sparkles, MessageSquare, Github, Twitter } from 'lucide-react';
 import { useState } from 'react';
 
 export default function ContactPage() {
     const [formData, setFormData] = useState({ name: '', email: '', subject: '', message: '' });
-    const [sending, setSending] = useState(false);
+    const [copying, setCopying] = useState(false);
+    const [feedback, setFeedback] = useState<{ draft: typeof formData; text: string } | null>(null);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        setSending(true);
-        // Simulate sending
-        await new Promise(resolve => setTimeout(resolve, 1500));
-        setSending(false);
-        setFormData({ name: '', email: '', subject: '', message: '' });
+        if (copying) return;
+        setCopying(true);
+        setFeedback(null);
+        const { subject, name, email, message } = formData;
+        try {
+            await navigator.clipboard.writeText(`Subject: ${subject}\nFrom: ${name} <${email}>\n\n${message}`);
+            setFeedback({ draft: formData, text: 'Draft copied. Paste it into your email app to send it.' });
+        } catch {
+            setFeedback({ draft: formData, text: 'Could not copy the draft. Copy the fields manually into your email app.' });
+        } finally {
+            setCopying(false);
+        }
     };
 
     return (
@@ -45,7 +53,10 @@ export default function ContactPage() {
                 <div className="grid lg:grid-cols-2 gap-12">
                     {/* Contact Form */}
                     <div className="p-8 rounded-3xl bg-white border border-gray-200 shadow-lg">
-                        <h2 className="text-2xl font-bold text-black mb-6">Send us a message</h2>
+                        <h2 className="text-2xl font-bold text-black mb-6">Prepare an email</h2>
+                        <p className="mb-5 text-sm text-gray-600">
+                            This form only copies a draft. Send it from your email app to support@gravity-ai.com.
+                        </p>
                         <form onSubmit={handleSubmit} className="space-y-5">
                             <div className="grid sm:grid-cols-2 gap-4">
                                 <div className="space-y-2">
@@ -102,21 +113,15 @@ export default function ContactPage() {
 
                             <button
                                 type="submit"
-                                disabled={sending}
-                                className="w-full h-12 rounded-xl bg-black text-white font-bold hover:bg-gray-800 transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+                                aria-disabled={copying}
+                                className="w-full h-12 rounded-xl bg-black text-white font-bold hover:bg-gray-800 transition-all aria-disabled:opacity-50 flex items-center justify-center gap-2"
                             >
-                                {sending ? (
-                                    <>
-                                        <div className="h-5 w-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                                        Sending...
-                                    </>
-                                ) : (
-                                    <>
-                                        <Send className="h-4 w-4" />
-                                        Send Message
-                                    </>
-                                )}
+                                <Copy className="h-4 w-4" aria-hidden="true" />
+                                {copying ? 'Copying…' : 'Copy draft'}
                             </button>
+                            <p role="status" className="text-sm text-gray-700">
+                                {feedback?.draft === formData ? feedback.text : ''}
+                            </p>
                         </form>
                     </div>
 
