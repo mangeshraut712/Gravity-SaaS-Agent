@@ -37,3 +37,19 @@ it('reveals the focused question after the log grows without moving a different 
     expect(document.activeElement).toBe(plans);
     expect(scroll).toHaveBeenCalledTimes(1);
 });
+
+it('moves keyboard focus to the usage status when the final question becomes disabled', () => {
+    render(<Demo />);
+    const question = screen.getByRole('button', { name: /talk to a person/ });
+    const reveal = vi.fn();
+    screen.getByRole('status').scrollIntoView = reveal;
+    question.scrollIntoView = vi.fn();
+    question.focus();
+    for (let i = 0; i < 99; i++) fireEvent.click(question);
+    expect(document.activeElement).toBe(question);
+    fireEvent.click(question);
+    expect(reveal).toHaveBeenCalledWith({ block: "nearest", behavior: "instant" });
+    expect(question.hasAttribute('disabled')).toBe(true);
+    expect(document.activeElement).toBe(screen.getByRole('status'));
+    expect(screen.getByRole('status').textContent).toContain('Limit reached');
+});

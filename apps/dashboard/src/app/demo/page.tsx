@@ -15,11 +15,18 @@ export default function Demo() {
   const initial = { count: 0, handoffs: 0, turns: [] as number[] };
   const [{ count, handoffs, turns }, setSession] = useState(initial);
   const limit = getPlanLimits(tier).maxMessagesPerMonth;
+  const usage = useRef<HTMLParagraphElement>(null);
   const chat = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     // Replies are inserted above the questions, pushing keyboard focus down.
     const focused = document.activeElement;
     if (count && focused instanceof HTMLButtonElement && chat.current?.contains(focused)) {
+      // At the limit every question becomes disabled and loses keyboard focus.
+      if (focused.disabled) {
+        usage.current?.focus({ preventScroll: true });
+        usage.current?.scrollIntoView({ block: "nearest", behavior: "instant" });
+        return;
+      }
       focused.scrollIntoView({ block: "nearest", behavior: "instant" });
     }
   }, [count]);
@@ -64,7 +71,7 @@ export default function Demo() {
                 <option value="free">Free</option><option value="pro">Pro</option><option value="business">Business</option>
               </select>
             </label>
-            <p role="status">{count} / {limit.toLocaleString("en-US")} monthly messages{count >= limit && " · Limit reached"}</p>
+            <p ref={usage} tabIndex={-1} role="status">{count} / {limit.toLocaleString("en-US")} monthly messages{count >= limit && " · Limit reached"}</p>
             <progress className="w-full accent-violet-700" aria-label="Monthly messages" value={count} max={limit} />
             <p>Handoff requests: {handoffs}</p>
             <button className="underline" onClick={() => { setSession(initial); setTier("free"); }}>Reset demo</button>
