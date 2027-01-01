@@ -297,6 +297,13 @@ describe('dashboard pages and ui', () => {
         });
     });
 
+    it('shows the current year in the landing page copyright', () => {
+        render(React.createElement(HomePage));
+        expect(screen.getByText(/Gravity AI\. All rights reserved/).textContent).toContain(
+            `© ${new Date().getFullYear()} Gravity AI`
+        );
+    });
+
     it('names the landing menu, dismisses it with Escape and closes it on focus exit', () => {
         render(React.createElement(HomePage));
         const toggle = screen.getByRole('button', { name: 'Navigation menu' });

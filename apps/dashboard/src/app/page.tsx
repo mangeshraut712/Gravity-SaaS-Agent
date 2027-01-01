@@ -188,7 +188,7 @@ function HeroSection() {
                     className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-violet-50 border border-violet-200 mb-8"
                 >
                     <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-                    <span className="text-sm font-medium text-gray-700">2026 stack: Claude 4 & GPT-4.1</span>
+                    <span className="text-sm font-medium text-gray-700">AI stack: Claude 4 & GPT-4.1</span>
                 </motion.div>
 
                 {/* Main Heading */}
@@ -480,6 +480,12 @@ function PricingSection() {
 // FOOTER COMPONENT
 // ============================================
 function Footer() {
+    // A static export can outlive its build year. Read the visitor's clock after hydration.
+    const [year, setYear] = useState<number | null>(null);
+    useEffect(() => {
+        setYear(new Date().getFullYear());
+    }, []);
+
     const sectionLinks: Record<string, string> = { Features: '#features', Pricing: '#pricing' };
     const footerLinks = {
         Product: ['Features', 'Pricing', 'Templates', 'API'],
@@ -521,7 +527,9 @@ function Footer() {
                 </div>
 
                 <div className="mt-16 pt-8 border-t border-gray-200 flex flex-col md:flex-row items-center justify-between gap-4">
-                    <p className="text-sm text-gray-500">© 2026 Gravity AI. All rights reserved.</p>
+                    <p className="text-sm text-gray-500">
+                        © {year !== null && `${year} `}Gravity AI. All rights reserved.
+                    </p>
                     <p className="text-sm text-gray-500">Made with 💜 for the future of work</p>
                 </div>
             </div>
