@@ -7,6 +7,7 @@ import './instrument.js';
 import { createServer, Server } from 'http';
 import { pathToFileURL } from 'node:url';
 import dotenv from 'dotenv';
+import * as Sentry from '@sentry/node';
 import { createGatewayApp, startSessionCleanup } from './app.js';
 import { WebSocketManager } from './services/websocket.js';
 import { logger } from './services/logger.js';
@@ -56,7 +57,12 @@ export async function startServer(): Promise<RunningGateway> {
         server.close(() => {
             logger.info('Server closed');
             healthCheckService.destroy();
-            process.exit(0);
+            const finish = () => process.exit(0);
+            if (Sentry.isInitialized()) {
+                void Sentry.close(2000).finally(finish);
+                return;
+            }
+            finish();
         });
     };
 
