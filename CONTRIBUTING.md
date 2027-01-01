@@ -184,6 +184,8 @@ refactor(gateway): simplify caching logic
 
 ## Pull Request Process
 
+The repository owner may push tested changes directly to `main` or merge an owner-authored PR without approval. The review steps below apply to external contributions.
+
 ### Before Submitting
 
 1. **Update from main**
@@ -241,7 +243,7 @@ refactor(gateway): simplify caching logic
 
 ### Review Process
 
-- PRs require at least one approval
+- External contributions require at least one approval
 - Address all review comments
 - Keep PRs focused and reasonably sized
 - Be responsive to feedback
