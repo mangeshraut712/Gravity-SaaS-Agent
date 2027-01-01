@@ -13,6 +13,19 @@ export function getServerSentryDsn(): string | undefined {
     return normalizeDsn(process.env.SENTRY_DSN) ?? getPublicSentryDsn();
 }
 
+export function getSentryEnvironment(
+    ...values: Array<string | undefined>
+): string | undefined {
+    for (const value of values) {
+        const environment = value?.trim();
+        if (environment) {
+            return environment;
+        }
+    }
+
+    return undefined;
+}
+
 export function getTracesSampleRate(
     value: string | undefined = process.env.SENTRY_TRACES_SAMPLE_RATE,
 ): number {

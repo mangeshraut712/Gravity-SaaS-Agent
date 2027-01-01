@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
     getPublicSentryDsn,
     getServerSentryDsn,
+    getSentryEnvironment,
     getTracesSampleRate,
     normalizeDsn,
 } from '../../../apps/dashboard/src/lib/sentry.js';
@@ -40,6 +41,12 @@ describe('dashboard sentry config', () => {
         } else {
             process.env.SENTRY_DSN = previousServer;
         }
+    });
+
+    it('prefers the public Sentry environment for browser events', () => {
+        expect(getSentryEnvironment('staging', 'production', 'development')).toBe('staging');
+        expect(getSentryEnvironment('  ', 'staging', 'production')).toBe('staging');
+        expect(getSentryEnvironment(undefined, undefined, 'production')).toBe('production');
     });
 
     it('defaults traces sampling to 0.1 and rejects invalid rates', () => {
