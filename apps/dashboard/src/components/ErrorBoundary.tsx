@@ -1,6 +1,7 @@
 'use client';
 
 import React, { Component, ErrorInfo, ReactNode } from 'react';
+import * as Sentry from '@sentry/nextjs';
 
 interface Props {
     children: ReactNode;
@@ -37,12 +38,9 @@ export class ErrorBoundary extends Component<Props, State> {
             this.props.onError(error, errorInfo);
         }
 
-        // Log to monitoring service
-        if (typeof window !== 'undefined' && (window as any).Sentry) {
-            (window as any).Sentry.captureException(error, {
-                extra: { componentStack: errorInfo.componentStack },
-            });
-        }
+        Sentry.captureException(error, {
+            extra: { componentStack: errorInfo.componentStack },
+        });
     }
 
     handleReset = () => {

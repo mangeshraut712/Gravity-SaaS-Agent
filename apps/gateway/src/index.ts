@@ -3,6 +3,7 @@
  * Production-ready gateway with all enhancements
  */
 
+import './instrument.js';
 import { createServer, Server } from 'http';
 import { pathToFileURL } from 'node:url';
 import dotenv from 'dotenv';

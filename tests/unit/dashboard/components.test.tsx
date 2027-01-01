@@ -5,6 +5,13 @@ import React from 'react';
 import { cleanup, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { Bot } from 'lucide-react';
+
+const { captureException } = vi.hoisted(() => ({ captureException: vi.fn() }));
+
+vi.mock('@sentry/nextjs', () => ({
+    captureException,
+}));
+
 import { AsyncErrorBoundary, ErrorBoundary } from '../../../apps/dashboard/src/components/ErrorBoundary.js';
 import { StatsCard } from '../../../apps/dashboard/src/components/ui/stats-card.js';
 
@@ -51,8 +58,6 @@ describe('dashboard components', () => {
         const previousEnv = process.env.NODE_ENV;
         process.env.NODE_ENV = 'development';
         const onError = vi.fn();
-        const sentry = vi.fn();
-        (window as unknown as { Sentry?: { captureException: typeof sentry } }).Sentry = { captureException: sentry };
         vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
         const view = render(
@@ -61,7 +66,7 @@ describe('dashboard components', () => {
         expect(screen.getByText('Something went wrong')).toBeTruthy();
         expect(screen.getByText(/boom/)).toBeTruthy();
         expect(onError).toHaveBeenCalled();
-        expect(sentry).toHaveBeenCalled();
+        expect(captureException).toHaveBeenCalled();
 
         screen.getByRole('button', { name: 'Try Again' }).click();
         expect(view.container.textContent).toContain('Something went wrong');
