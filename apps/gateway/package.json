@@ -13,6 +13,7 @@
         "@gravity/mcp-client": "*",
         "@gravity/memory": "*",
         "@gravity/types": "*",
+        "@sentry/node": "^11.30.0",
         "@types/uuid": "^10.0.0",
         "compression": "^1.8.2",
         "cors": "^2.8.5",

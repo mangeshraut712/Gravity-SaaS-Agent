@@ -4,6 +4,7 @@
  */
 
 import { Request, Response, NextFunction } from 'express';
+import * as Sentry from '@sentry/node';
 import { GravityError, ErrorCode, Errors } from '@gravity/types';
 import { logger, getRequestContext } from '../services/logger.js';
 
@@ -37,6 +38,10 @@ export function errorHandler(
 
     // Handle known Gravity errors
     if (err instanceof GravityError) {
+        if (err.statusCode >= 500 && Sentry.isInitialized()) {
+            Sentry.captureException(err);
+        }
+
         const response: ErrorResponse = {
             success: false,
             error: err.message,
@@ -92,6 +97,10 @@ export function errorHandler(
     }
 
     // Default unknown error handling
+    if (Sentry.isInitialized()) {
+        Sentry.captureException(err);
+    }
+
     const isDev = process.env.NODE_ENV === 'development';
     const response: ErrorResponse = {
         success: false,

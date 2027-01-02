@@ -1,3 +1,5 @@
+const { withSentryConfig } = require('@sentry/nextjs/config');
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
     // Enable experimental features for performance
@@ -58,4 +60,11 @@ const nextConfig = {
     },
 };
 
-module.exports = nextConfig;
+module.exports = withSentryConfig(nextConfig, {
+    org: 'ces-7x',
+    project: 'gravity-saas-agent',
+    silent: !process.env.SENTRY_AUTH_TOKEN,
+    sourcemaps: {
+        disable: !process.env.SENTRY_AUTH_TOKEN,
+    },
+});
